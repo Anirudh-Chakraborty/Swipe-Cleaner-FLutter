@@ -7,7 +7,6 @@ class PermissionsPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    void preview() => Navigator.pop(context, true);
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -37,28 +36,22 @@ class PermissionsPrompt extends StatelessWidget {
                 ),
               ),
               Text(
-                'Allow Swipe Cleaner to access photos and videos on this device?',
+                'Photo access',
                 style: text.titleMedium,
                 textAlign: TextAlign.center,
               ),
               Text(
-                'Swipe Cleaner reads and organizes your gallery locally. Nothing is ever uploaded or shared.',
+                'Swipe Cleaner needs photo access to count photos and albums on this device. Nothing is uploaded.',
                 style: text.bodySmall,
                 textAlign: TextAlign.center,
               ),
-              Text(
-                'Preview only. No access will be requested.',
-                style: text.labelSmall,
-                textAlign: TextAlign.center,
-              ),
-              FilledButton(onPressed: preview, child: const Text('Allow all')),
-              OutlinedButton(
-                onPressed: preview,
-                child: const Text('Allow limited access'),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Continue to gallery'),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text("Don't allow"),
+                child: const Text("Not now"),
               ),
             ],
           ),

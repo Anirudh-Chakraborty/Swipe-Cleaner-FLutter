@@ -1,28 +1,100 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/gallery_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/layout.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-  static const categories = [
-    (Icons.photo_library_outlined, 'All Photos', '4,182'),
-    (Icons.photo_camera_outlined, 'Camera', '2,640'),
-    (Icons.screenshot, 'Screenshots', '618'),
-    (Icons.movie_outlined, 'Videos', '194'),
-    (Icons.collections_bookmark_outlined, 'Albums', '12'),
-  ];
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.gallery});
+  final GalleryService gallery;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  GalleryCounts? counts;
+  PhotoAccess? access;
+  bool loading = true;
+  bool requesting = false;
+  int generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refresh(request: true);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !requesting) refresh();
+  }
+
+  Future<void> refresh({bool request = false}) async {
+    final current = ++generation;
+    setState(() {
+      loading = true;
+      counts = null;
+      access = null;
+    });
+    PhotoAccess? permission;
+    GalleryCounts? data;
+    try {
+      requesting = request;
+      permission = await widget.gallery.access();
+      if (request && permission == PhotoAccess.denied && mounted) {
+        permission = await widget.gallery.access(request: true);
+      }
+      requesting = false;
+      if (!mounted || current != generation) return;
+      if (permission != PhotoAccess.denied) {
+        data = await widget.gallery.counts();
+      }
+    } catch (_) {
+      requesting = false;
+      try {
+        permission = await widget.gallery.access();
+      } catch (_) {
+        permission = null;
+      }
+    }
+    if (!mounted || current != generation) return;
+    setState(() {
+      access = permission;
+      counts = data;
+      loading = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final data = counts;
+    final categories = [
+      (Icons.photo_library_outlined, 'All Photos', data?.photos),
+      (Icons.photo_camera_outlined, 'Camera', data?.camera),
+      (Icons.screenshot, 'Screenshots', data?.screenshots),
+      (Icons.movie_outlined, 'Videos', null),
+      (Icons.collections_bookmark_outlined, 'Albums', data?.albums),
+    ];
+    final status = switch (access) {
+      PhotoAccess.denied => 'Photo access denied',
+      PhotoAccess.limited => 'Limited photo access',
+      PhotoAccess.full => 'Full photo access',
+      null => loading ? 'Loading gallery…' : 'Gallery unavailable',
+    };
     final text = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     void unavailable() {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('This feature is unavailable in the preview.'),
-          ),
+          const SnackBar(content: Text('This feature is unavailable for now.')),
         );
     }
 
@@ -46,7 +118,7 @@ class HomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Swipe Cleaner', style: text.headlineLarge),
-                    Text('Preview · Sample data', style: text.labelSmall),
+                    Text(status, style: text.labelSmall),
                   ],
                 ),
               ),
@@ -57,7 +129,34 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const _StorageCard(),
+          if (loading)
+            const LinearProgressIndicator()
+          else if (access == PhotoAccess.denied ||
+              access == PhotoAccess.limited ||
+              data == null ||
+              data.photos == 0)
+            Column(
+              children: [
+                if (access == PhotoAccess.denied) ...[
+                  const Text('Allow photo access to see your gallery.'),
+                  TextButton(
+                    onPressed: () => refresh(request: true),
+                    child: const Text('Try again'),
+                  ),
+                ] else if (data == null) ...[
+                  const Text('Could not load photos'),
+                  TextButton(onPressed: refresh, child: const Text('Retry')),
+                ] else if (data.photos == 0)
+                  const Text('No accessible photos'),
+                if (access == PhotoAccess.denied ||
+                    access == PhotoAccess.limited)
+                  OutlinedButton(
+                    onPressed: widget.gallery.openSettings,
+                    child: const Text('Manage photo access'),
+                  ),
+              ],
+            ),
+          _StorageCard(data?.photos),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
@@ -91,7 +190,7 @@ class HomeScreen extends StatelessWidget {
                           Icon(icon, size: 20, color: muted),
                           const SizedBox(width: 12),
                           Expanded(child: Text(name)),
-                          Text(count, style: text.bodySmall),
+                          Text(count?.toString() ?? '—', style: text.bodySmall),
                           const SizedBox(width: 8),
                           Icon(Icons.chevron_right, size: 18, color: muted),
                         ],
@@ -105,26 +204,7 @@ class HomeScreen extends StatelessWidget {
             'Previous session',
             Panel(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      const Text('150 photos reviewed'),
-                      Text('Dec 16 · Camera', style: text.bodySmall),
-                    ],
-                  ),
-                  Text(
-                    '1.24 GB freed',
-                    style: text.labelLarge?.copyWith(color: keep),
-                  ),
-                ],
-              ),
+              child: Text('Unavailable', style: text.bodySmall),
             ),
           ),
         ],
@@ -134,7 +214,8 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _StorageCard extends StatelessWidget {
-  const _StorageCard();
+  const _StorageCard(this.photos);
+  final int? photos;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -169,18 +250,9 @@ class _StorageCard extends StatelessWidget {
         children: [
           pair(
             Text('Device storage', style: text.labelSmall),
-            Text('99.6 / 128 GB used', style: text.labelSmall),
-          ),
-          pair(
-            Text('28.4 GB free', style: text.headlineMedium),
             Text('On-device only', style: text.bodySmall),
           ),
-          LinearProgressIndicator(
-            value: .75,
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(4),
-            backgroundColor: theme.colorScheme.surfaceContainer,
-          ),
+          Text('Unavailable', style: text.headlineMedium),
           Column(
             spacing: 4,
             children: [
@@ -189,10 +261,14 @@ class _StorageCard extends StatelessWidget {
                 spacing: 12,
                 children: [
                   Expanded(
-                    child: statistic(Icons.photo_outlined, '4,182', 'Photos'),
+                    child: statistic(
+                      Icons.photo_outlined,
+                      photos?.toString() ?? '—',
+                      'Photos',
+                    ),
                   ),
                   Expanded(
-                    child: statistic(Icons.videocam_outlined, '194', 'Videos'),
+                    child: statistic(Icons.videocam_outlined, '—', 'Videos'),
                   ),
                 ],
               ),

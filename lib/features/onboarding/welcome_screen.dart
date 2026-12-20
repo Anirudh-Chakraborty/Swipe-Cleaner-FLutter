@@ -1,23 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/gallery_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/layout.dart';
 import '../home/home_screen.dart';
 import 'permissions_prompt.dart';
 
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({super.key, required this.gallery});
+  final GalleryService gallery;
   Future<void> _continue(BuildContext context) async {
-    final preview = await showDialog<bool>(
+    final proceed = await showDialog<bool>(
       context: context,
       barrierColor: Theme.of(context).brightness == Brightness.dark
           ? const Color(0xb3121213)
           : const Color(0x661c1c1e),
       builder: (_) => const PermissionsPrompt(),
     );
-    if (context.mounted && preview == true) {
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const HomeScreen()));
+    if (context.mounted && proceed == true) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => HomeScreen(gallery: gallery)),
+      );
     }
   }
 
