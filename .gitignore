@@ -53,3 +53,4 @@ app.*.map.json
 !.env.example
 *.pem
 *.p12
+/swipe-cleaner-web.zip

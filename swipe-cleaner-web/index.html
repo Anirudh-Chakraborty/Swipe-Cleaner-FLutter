@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swipe Cleaner — Offline photo cleaner for Android</title>
+    <meta
+      name="description"
+      content="Clean and organize your Android gallery with a swipe. Try Quick Clean, explore Organize Mode and find the free APK."
+    />
+    <meta name="theme-color" content="#F7F7F5" />
+    <meta
+      property="og:title"
+      content="Swipe Cleaner — Offline photo cleaner for Android"
+    />
+    <meta
+      property="og:description"
+      content="Clean and organize your Android gallery with a swipe. Try Quick Clean, explore Organize Mode and find the free APK."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="js/release-config.js"></script>
+    <script src="js/main.js" defer></script>
+    <script defer src="js/swipe-demo.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Swipe Cleaner",
+        "operatingSystem": "Android",
+        "applicationCategory": "MultimediaApplication",
+        "author": { "@type": "Person", "name": "Anirudh Chakraborty" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="35" height="35" alt="" src="assets/mark.svg" />Swipe
+          Cleaner</a
+        >
+        <nav>
+          <a href="./#features">Features</a><a href="./#how">How it works</a
+          ><a href="./#privacy">Privacy</a>
+        </nav>
+        <button id="theme" aria-label="Toggle dark theme">
+          <svg viewBox="0 0 24 24">
+            <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
+          </svg>
+        </button>
+        <a class="btn small" href="./#download">Download</a>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <section class="hero">
+        <div>
+          <span class="tag"><i></i> Free &amp; offline for Android</span>
+          <h1>Less clutter.<br /><em>More memories.</em></h1>
+          <p>
+            Clean and organize your gallery with a simple swipe. No accounts, no
+            cloud, no distractions.
+          </p>
+          <div class="links">
+            <a class="btn" href="#download"
+              ><svg viewBox="0 0 24 24">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+              >Download APK</a
+            >
+            <a
+              class="btn plain"
+              href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter"
+              ><svg
+                viewBox="0 0 24 24"
+                style="fill: currentColor; stroke: none"
+              >
+                <path
+                  d="M12 1a11 11 0 0 0-3.5 21.4c.6.1.8-.2.8-.5v-2c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.3-1.6-1.3-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 .9-.3 3.1 1.1a10 10 0 0 1 5.6 0C17 5 17.9 5.3 17.9 5.3c.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.4.8 1 .8 2.1v3c0 .3.2.6.8.5A11 11 0 0 0 12 1"
+                /></svg
+              >GitHub</a
+            >
+          </div>
+          <small id="version">Android · Free download</small>
+        </div>
+        <div class="stage">
+          <img
+            class="print left"
+            src="assets/1470071459604-3b5ec3a7fe05.jpg"
+            alt=""
+          />
+          <img
+            class="print right"
+            src="assets/1500530855697-b586d89ba3ee.jpg"
+            alt=""
+          />
+          <img
+            class="phone"
+            src="assets/clean.webp"
+            width="648"
+            height="1440"
+            fetchpriority="high"
+            alt="Quick Clean displaying a lake photo with Delete, Undo and Keep controls"
+          />
+        </div>
+      </section>
+      <section id="demo" class="split">
+        <div>
+          <b>Interactive demo</b>
+          <h2>Try a swipe.</h2>
+          <div class="modes">
+            <button aria-pressed="true">Quick Clean</button
+            ><button aria-pressed="false">Organize Mode</button>
+          </div>
+          <p id="hint"></p>
+          <small
+            >Drag the photo, use the buttons or focus the photo and press an
+            arrow key. Only sample photos are used.</small
+          >
+        </div>
+        <div class="play">
+          <div
+            id="deck"
+            role="group"
+            tabindex="0"
+            aria-label="Sample photo. Use arrow keys to swipe."
+            aria-describedby="hint"
+          >
+            <img
+              draggable="false"
+              alt=""
+              loading="lazy"
+              src="assets/1501785888041-af3ef285b470.jpg"
+            /><strong></strong>
+          </div>
+          <div id="actions"></div>
+          <output aria-live="polite"></output>
+        </div>
+      </section>
+      <section id="features">
+        <b>Features</b>
+        <h2>Sort at your own pace.</h2>
+        <div class="grid">
+          <article>
+            <h3>Quick Clean</h3>
+            <p>Swipe left to mark for deletion or right to keep.</p>
+          </article>
+          <article>
+            <h3>Four directions</h3>
+            <p>
+              Move right, delete left, keep up or skip down in Organize Mode.
+            </p>
+          </article>
+          <article>
+            <h3>Undo</h3>
+            <p>Bring the last photo back before applying changes.</p>
+          </article>
+          <article>
+            <h3>Review first</h3>
+            <p>Check the exact selection and remove photos from the queue.</p>
+          </article>
+          <article>
+            <h3>Custom folders</h3>
+            <p>Choose where your photos should go before sorting.</p>
+          </article>
+          <article>
+            <h3>Continue later</h3>
+            <p>Pick up from saved progress for the same album and mode.</p>
+          </article>
+          <article>
+            <h3>Session statistics</h3>
+            <p>See what you reviewed, kept, moved and deleted.</p>
+          </article>
+          <article>
+            <h3>Light and dark</h3>
+            <p>Choose a theme that suits your surroundings.</p>
+          </article>
+        </div>
+      </section>
+      <section class="split" id="how">
+        <img
+          class="phone"
+          width="648"
+          height="1440"
+          loading="lazy"
+          src="assets/home.webp"
+          alt="Swipe Cleaner home screen with storage overview and gallery categories"
+        />
+        <div>
+          <b>How it works</b>
+          <h2>From gallery to review.</h2>
+          <ol>
+            <li>Select your gallery or an album.</li>
+            <li>Swipe through photos one at a time.</li>
+            <li>Review pending changes and adjust your selection.</li>
+            <li>
+              Confirm the batch, then approve Android’s prompt when required.
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section id="privacy">
+        <b>Privacy</b>
+        <h2>Your photos stay on your device.</h2>
+        <p>
+          100% on-device processing. The Android app works offline from first
+          launch, with no accounts, cloud uploads, advertisements or tracking.
+          Deletion requires your approval and native Android confirmation where
+          required.
+        </p>
+        <a href="privacy.html">Read the privacy policy →</a>
+      </section>
+      <section id="download">
+        <b>Download APK</b>
+        <h2>Get Swipe Cleaner.</h2>
+        <p id="release">
+          No verified stable APK is listed yet. Check GitHub for release
+          updates.
+        </p>
+        <div id="files"></div>
+        <a
+          id="notes"
+          href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases"
+          >GitHub releases ↗</a
+        >
+        <h3>Installation guide</h3>
+        <ol>
+          <li>
+            Download the ARM64 APK for an ARM64 phone. If unsure, choose
+            Universal when available.
+          </li>
+          <li>Open the APK from Downloads.</li>
+          <li>
+            If Android asks, allow installation from the browser or file manager
+            you used.
+          </li>
+          <li>
+            Tap Install. You can turn off that source permission afterward.
+          </li>
+          <li>
+            Open Swipe Cleaner and grant access to the photos you want to sort.
+          </li>
+        </ol>
+        <p>
+          For updates, verify the APK checksum and install over the existing
+          app. If Android reports a signature conflict, stop and verify the
+          source. Uninstalling can erase saved progress.
+        </p>
+      </section>
+      <section>
+        <b>FAQ</b>
+        <h2>Common questions.</h2>
+        <details>
+          <summary>Is Swipe Cleaner free?</summary>
+          <p>Yes. There are no subscriptions or ads.</p>
+        </details>
+        <details>
+          <summary>Does it require internet?</summary>
+          <p>
+            You need a connection to download the APK. The app works entirely
+            offline.
+          </p>
+        </details>
+        <details>
+          <summary>Are my photos uploaded anywhere?</summary>
+          <p>No. Swipe Cleaner processes your photos on your device.</p>
+        </details>
+        <details>
+          <summary>Does swiping immediately delete photos?</summary>
+          <p>
+            No. It marks them for review. You decide whether to confirm
+            deletion.
+          </p>
+        </details>
+        <details>
+          <summary>Can I resume a previous session?</summary>
+          <p>
+            Yes. Save and exit, then choose Continue. Pending changes are
+            discarded. Skipped and unresolved photos can appear again.
+          </p>
+        </details>
+        <details>
+          <summary>Which Android versions are supported?</summary>
+          <p>
+            <span id="compat"
+              >Compatibility will be listed with the verified stable
+              release.</span
+            >
+          </p>
+        </details>
+        <details>
+          <summary>How do I update the application?</summary>
+          <p>
+            Follow the <a href="#download">installation guide</a> using a newer
+            APK from the same developer.
+          </p>
+        </details>
+        <details>
+          <summary>Why is Swipe Cleaner not on Google Play?</summary>
+          <p>
+            Anirudh distributes Swipe Cleaner directly as an APK through GitHub
+            Releases. No Play Store account is needed.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="./"
+          ><img width="35" height="35" alt="" src="assets/mark.svg" />Swipe
+          Cleaner</a
+        ><a href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter"
+          >GitHub</a
+        ><a href="privacy.html">Privacy policy</a
+        ><a
+          href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases"
+          >Release history</a
+        ><small>© 2026 Anirudh Chakraborty</small>
+      </div>
+    </footer>
+  </body>
+</html>
