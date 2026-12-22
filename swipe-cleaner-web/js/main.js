@@ -65,7 +65,9 @@ function validRelease(config) {
     typeof notes === "string" &&
     notes.trim() &&
     Array.isArray(files) &&
-    files.some((f) => f?.arch === "Universal") &&
+    ["Universal", "ARM64", "ARMv7", "x86_64"].every((arch) =>
+      files.some((f) => f?.arch === arch),
+    ) &&
     files.every(
       (f) =>
         f &&
@@ -95,7 +97,7 @@ function showRelease() {
   const { version, date, android, files, base, notes } = release;
   const requirement = "Android " + android + " or later";
   get("compat").textContent = requirement;
-  get("version").textContent = version + " · Universal · " + requirement;
+  get("version").textContent = version + " · ARM64 recommended · " + requirement;
   get("release").textContent = [version, date, requirement].join(" · ");
   const advice = deviceAdvice(android);
   get("device").textContent =
@@ -152,12 +154,12 @@ function showRelease() {
   }
   for (const file of files) {
     const info =
-      file.arch +
+      (file.arch === "ARM64" ? "ARM64 (recommended)" : file.arch) +
       " · " +
       file.bytes.toLocaleString() +
       " bytes · SHA-256 " +
       file.sha256;
-    if (file.arch === "Universal") {
+    if (file.arch === "ARM64") {
       get("checksum").textContent = info;
       document.querySelectorAll("[data-apk]").forEach((button) => {
         button.disabled = false;

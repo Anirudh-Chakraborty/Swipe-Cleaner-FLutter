@@ -54,3 +54,11 @@ app.*.map.json
 *.pem
 *.p12
 /swipe-cleaner-web.zip
+
+# Android release signing
+/android/key.properties*
+*.jks
+*.jks.*
+*.keystore
+*.keystore.*
+*.p12.*

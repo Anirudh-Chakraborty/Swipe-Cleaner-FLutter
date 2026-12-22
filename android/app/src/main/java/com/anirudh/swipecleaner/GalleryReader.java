@@ -1,4 +1,4 @@
-package com.example.swipe_cleaner;
+package com.anirudh.swipecleaner;
 
 import android.content.ContentResolver;
 import android.content.ContentUris;

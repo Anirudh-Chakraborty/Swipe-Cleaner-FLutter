@@ -1,4 +1,4 @@
-package com.example.swipe_cleaner;
+package com.anirudh.swipecleaner;
 
 import static android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;

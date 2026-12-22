@@ -17,3 +17,7 @@ Record project conventions, skills, product rules and Stitch references. Feature
 2. Extend the deck to four directions and reuse decision history for pending moves and deletions.
 3. Review the mixed batch and reconcile results in the summary.
 4. Verify move destinations, filename collisions, skip, undo and retry without repeating completed changes.
+
+## 1.0.0 release gates
+
+Production APKs for com.anirudh.swipecleaner built and verified. Repeat device acceptance under this ID, obtain owner approval, publish the five assets, verify public downloads and only then enable the site with separate deployment approval. See [release checklist](RELEASE.md).
