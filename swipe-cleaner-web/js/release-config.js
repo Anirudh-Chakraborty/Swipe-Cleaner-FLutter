@@ -1,9 +1,9 @@
 // Enable only after verifying every public asset and its signing certificate.
 const release = {
-  verified: false,
+  verified: true,
   base: "https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases/download/",
   version: "v1.0.0",
-  date: "", // Fill from GitHub published_at (UTC) after publication.
+  date: "2026-12-22", // GitHub published_at in UTC
   android: "7.0",
   notes: "Initial release with offline photo review and organization. Folder moves require Android 11 or later.",
   files: [

@@ -18,6 +18,6 @@ Record project conventions, skills, product rules and Stitch references. Feature
 3. Review the mixed batch and reconcile results in the summary.
 4. Verify move destinations, filename collisions, skip, undo and retry without repeating completed changes.
 
-## 1.0.0 release gates
+## 1.0.0 release
 
-Production APKs for com.anirudh.swipecleaner built and verified. Repeat device acceptance under this ID, obtain owner approval, publish the five assets, verify public downloads and only then enable the site with separate deployment approval. See [release checklist](RELEASE.md).
+Published [v1.0.0](https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-Flutter/releases/tag/v1.0.0) on 2026-12-23 IST (2026-12-22 19:15:08 UTC) from commit 4195cab. Public downloads verified. Website deployment awaits owner review and approval. See [release checklist](RELEASE.md).

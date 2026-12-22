@@ -96,7 +96,8 @@ function showRelease() {
 
   const { version, date, android, files, base, notes } = release;
   const requirement = "Android " + android + " or later";
-  get("compat").textContent = requirement;
+  get("compat").textContent =
+    requirement + ". Folder moves require Android 11 or later.";
   get("version").textContent = version + " · ARM64 recommended · " + requirement;
   get("release").textContent = [version, date, requirement].join(" · ");
   const advice = deviceAdvice(android);

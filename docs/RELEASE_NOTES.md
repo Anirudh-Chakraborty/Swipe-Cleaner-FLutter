@@ -1,3 +1,7 @@
+# Swipe Cleaner 1.0.0+1
+
+Published [v1.0.0](https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-Flutter/releases/tag/v1.0.0) on 2026-12-23 IST (2026-12-22 19:15:08 UTC) from commit 4195cab.
+
 Swipe Cleaner helps you sort photos entirely offline, from first launch onward. No account or network connection is required.
 
 ## Sort at your own pace

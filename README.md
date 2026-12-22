@@ -1,6 +1,6 @@
 # Swipe Cleaner
 
-Android-only Flutter app · 1.0.0+1 · unpublished
+Android-only Flutter app · 1.0.0+1 · [v1.0.0](https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-Flutter/releases/tag/v1.0.0) · 2026-12-23 IST
 
 Swipe Cleaner helps you sort photos entirely offline, from first launch onward. No account or network connection is required.
 

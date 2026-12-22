@@ -26,6 +26,8 @@ Swipes queue intent. Review checks explicit approval before submission. Native c
 
 Three-preview session window and 60-row pages limit preview work. API 24–25 queries lack a provider limit. Album counts scan all accessible metadata. Long resumes, expanded ID sets and session history may cost time and memory.
 
-## Pending acceptance
+## Public verification · 2026-12-23 IST
 
-The owner tested the earlier package on a physical phone. No rebuilt APK was installed or physically tested here. Repeat the phone checklist in RELEASE.md with disposable photos before approval. The package decision is resolved. No new safety defect was identified in the prior findings. Publication and URL checks remain pending.
+Published [v1.0.0](https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-Flutter/releases/tag/v1.0.0) on 2026-12-23 IST (2026-12-22 19:15:08 UTC) from commit 4195cab. The owner confirmed physical phone testing and an encrypted keystore backup.
+
+The release page and all five direct downloads returned HTTP 200 without authentication after redirects. SHA256SUMS.txt and all four APKs matched the local files byte for byte. The downloaded APKs matched the hashes and sizes above. Build Tools 36.0.0 verified the same production certificate, package, version, minimum API 24 and expected ABIs. Folder moves require API 30 or later.

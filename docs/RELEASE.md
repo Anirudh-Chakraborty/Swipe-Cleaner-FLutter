@@ -1,6 +1,6 @@
-# Swipe Cleaner 1.0.0+1 release candidate
+# Swipe Cleaner 1.0.0+1 release
 
-Unpublished. See [the test report](TEST_REPORT.md) for exact artifact measurements and remaining gates. Android treats com.anirudh.swipecleaner as a separate app from the development installation. Settings and review history do not migrate automatically. Leave the earlier installation intact.
+Published [v1.0.0](https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-Flutter/releases/tag/v1.0.0) on 2026-12-23 IST (2026-12-22 19:15:08 UTC) from commit 4195cab. See [the test report](TEST_REPORT.md) for verification results. Android treats com.anirudh.swipecleaner as a separate app from the development installation. Settings and review history do not migrate automatically. Leave the earlier installation intact.
 
 ## Signing and build
 
@@ -38,39 +38,8 @@ Put the installed SDK build-tools directory on PATH. The split command suppresse
 - [ ] Test save/exit, restart, discard, Start Fresh, newly added images, interrupted consent and large albums. Measure memory and responsiveness during long resumes.
 - [ ] Test a higher-code same-signer update over a previous production build when available. Confirm settings and progress survive. Increment the pubspec build number above every distributed code for each update and advance the version name. Retain this signing identity.
 
-## Publication gates
+## Website activation
 
-After tests and explicit approval, commit reviewed source and documentation only, push the approved revision and tag it v1.0.0. Draft a GitHub Release with the four verified APKs, checksum list, compatibility, installation notes and known limitations. Confirm filenames and signing evidence before authorized publication. Re-download each published asset and compare hashes. Only then complete the prepared website date per its README, mark it verified, build and test all download links. Obtain deployment approval before Vercel deployment. Keep downloads unavailable until then.
+The owner completed phone testing and an encrypted keystore backup. The five public files passed verification. The local website enables direct ARM64 downloads and offers Universal, ARMv7 and x86_64 alternatives. The configuration uses the UTC publication date. Deployment requires separate owner approval.
 
-## Approved publication only
-
-Check Vercel automatic deployments are paused before pushing. Review the staged diff, including signing exclusions and the Java moves. Stop if a tag already exists or the remote differs.
-
-```bash
-set -e
-repo=Anirudh-Chakraborty/Swipe-Cleaner-FLutter
-out=build/app/outputs/flutter-apk
-(cd "$out" && shasum -a 256 -c SHA256SUMS.txt)
-git add .gitignore README.md CHANGELOG.md android/app/build.gradle.kts android/app/src/main/java/com docs/{RELEASE,RELEASE_NOTES,TEST_REPORT,ROADMAP}.md swipe-cleaner-web/{README.md,js/main.js,js/release-config.js}
-git diff --cached --check
-git diff --cached --stat
-git commit -m "Prepare Swipe Cleaner 1.0.0"
-git tag -a v1.0.0 -m "Swipe Cleaner 1.0.0"
-git push --atomic origin main v1.0.0
-gh release create v1.0.0 -R "$repo" --verify-tag --draft --title "Swipe Cleaner v1.0.0 — Initial Release" --notes-file docs/RELEASE_NOTES.md "$out"/app{,-arm64-v8a,-armeabi-v7a,-x86_64}-release.apk "$out/SHA256SUMS.txt"
-```
-
-Review draft and five assets. With publication approval run the following in the same Bash session.
-
-```bash
-gh release edit v1.0.0 -R "$repo" --draft=false
-check=$(mktemp -d)
-for file in app{,-arm64-v8a,-armeabi-v7a,-x86_64}-release.apk SHA256SUMS.txt; do
-  curl -fLsS "https://github.com/$repo/releases/download/v1.0.0/$file" -o "$check/$file"
-  cmp "$out/$file" "$check/$file"
-done
-(cd "$check" && shasum -a 256 -c SHA256SUMS.txt)
-gh release view v1.0.0 -R "$repo" --json publishedAt --jq '.publishedAt[:10]'
-```
-
-Only after all comparisons pass, copy the returned UTC date into swipe-cleaner-web/js/release-config.js and set verified to true. Run `cd swipe-cleaner-web && node build.mjs && python3 -m http.server 8000 --directory dist --bind 127.0.0.1`. Test all four downloads on mobile and desktop, including checksums. After separate approval run `vercel --prod` from the linked website directory. Keep the same ID and certificate for every update and repeat these checks with new metadata.
+For future releases, follow the [website checklist](../swipe-cleaner-web/README.md#publish-an-android-release). Verify the public checksum file against the local original and confirm every downloaded APK matches its listed digest and production signer before activation.
