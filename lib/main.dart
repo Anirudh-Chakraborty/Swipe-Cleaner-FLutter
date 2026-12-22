@@ -1,5 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
+import 'services/local_state.dart';
 
-void main() => runApp(const SwipeCleanerApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = LocalState();
+  await state.load();
+  runApp(SwipeCleanerApp(state: state));
+}

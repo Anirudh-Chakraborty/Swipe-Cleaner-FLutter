@@ -1,3 +1,7 @@
+import '../../services/local_state.dart';
+import '../../models/session_summary.dart';
+import '../summary/summary_screen.dart';
+import '../settings/settings_screen.dart';
 import '../cleaner/quick_clean.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +11,13 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/layout.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.gallery});
+  const HomeScreen({
+    super.key,
+    required this.gallery,
+    this.requestAccess = true,
+  });
   final GalleryService gallery;
+  final bool requestAccess;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -18,13 +27,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   PhotoAccess? access;
   bool loading = true;
   bool requesting = false;
+  Volume? volume;
   int generation = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    refresh(request: true);
+    refresh(request: widget.requestAccess);
   }
 
   @override
@@ -40,6 +50,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> refresh({bool request = false}) async {
     final current = ++generation;
+    LocalState.storage().then((value) {
+      if (mounted && current == generation) setState(() => volume = value);
+    });
     setState(() {
       loading = true;
       counts = null;
@@ -76,6 +89,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final local = LocalScope.of(context);
+    final last = local?.last;
     final data = counts;
     final categories = [
       (Icons.photo_library_outlined, 'All Photos', data?.photos),
@@ -93,13 +108,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final text = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     Future<void> start(String source, int total) async {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+      final again = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
           builder: (_) =>
               QuickClean(gallery: widget.gallery, source: source, total: total),
         ),
       );
-      if (mounted) refresh();
+      if (!mounted) return;
+      await refresh();
+      final currentCounts = counts;
+      if (mounted && again == true && currentCounts != null) {
+        await start(source, switch (source) {
+          'Camera' => currentCounts.camera,
+          'Screenshots' => currentCounts.screenshots,
+          _ => currentCounts.photos,
+        });
+      }
     }
 
     void unavailable() {
@@ -136,7 +160,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               IconButton(
                 tooltip: 'Settings',
-                onPressed: unavailable,
+                onPressed: local == null
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => SettingsScreen(
+                            openSettings: widget.gallery.openSettings,
+                          ),
+                        ),
+                      ),
                 icon: const Icon(Icons.settings_outlined, size: 22),
               ),
             ],
@@ -168,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
               ],
             ),
-          _StorageCard(data?.photos),
+          _StorageCard(data?.photos, volume),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
@@ -220,7 +253,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             'Previous session',
             Panel(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Text('Unavailable', style: text.bodySmall),
+              child: last == null
+                  ? Text('No completed sessions yet', style: text.bodySmall)
+                  : InkWell(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => SummaryScreen(summary: last),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            '${last.reviewed} ${last.reviewed == 1 ? 'photo' : 'photos'} reviewed · ${last.deleted} deleted',
+                            style: text.titleMedium,
+                          ),
+                          Text(
+                            sessionTime(context, last.completed),
+                            style: text.bodySmall,
+                          ),
+                          if (last.bytes != null)
+                            Text(
+                              'Estimated ${formatBytes(last.bytes!)} reclaimed',
+                            ),
+                        ],
+                      ),
+                    ),
             ),
           ),
         ],
@@ -230,7 +290,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 }
 
 class _StorageCard extends StatelessWidget {
-  const _StorageCard(this.photos);
+  const _StorageCard(this.photos, this.volume);
+  final Volume? volume;
   final int? photos;
   @override
   Widget build(BuildContext context) {
@@ -268,7 +329,19 @@ class _StorageCard extends StatelessWidget {
             Text('Device storage', style: text.labelSmall),
             Text('On-device only', style: text.bodySmall),
           ),
-          Text('Unavailable', style: text.headlineMedium),
+          if (volume case final v?) ...[
+            Text('Internal data volume', style: text.bodySmall),
+            Text(
+              '${formatBytes(v.used)} / ${formatBytes(v.total)} used',
+              style: text.headlineMedium,
+            ),
+            LinearProgressIndicator(value: v.fraction),
+            pair(
+              Text('${formatBytes(v.available)} available'),
+              Text('${(100 * v.fraction).toStringAsFixed(1)}% used'),
+            ),
+          ] else
+            const Text('Storage information unavailable'),
           Column(
             spacing: 4,
             children: [

@@ -10,6 +10,7 @@ enum Choice { delete, keep }
 typedef Decision = ({int id, Choice choice});
 
 class CleanSession {
+  final sessionId = DateTime.now().microsecondsSinceEpoch;
   CleanSession(this.gallery, this.source, this._total);
   final GalleryService gallery;
   final String source;

@@ -1,3 +1,5 @@
+import '../../services/local_state.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/gallery_service.dart';
@@ -18,8 +20,13 @@ class WelcomeScreen extends StatelessWidget {
       builder: (_) => const PermissionsPrompt(),
     );
     if (context.mounted && proceed == true) {
+      final state = LocalScope.of(context);
+      final request = !(state?.onboarded ?? false);
+      state?.finishOnboarding();
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => HomeScreen(gallery: gallery)),
+        MaterialPageRoute<void>(
+          builder: (_) => HomeScreen(gallery: gallery, requestAccess: request),
+        ),
       );
     }
   }

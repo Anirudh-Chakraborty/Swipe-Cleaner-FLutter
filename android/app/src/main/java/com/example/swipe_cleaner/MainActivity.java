@@ -55,6 +55,28 @@ public class MainActivity extends FlutterFragmentActivity {
 
     private void handle(MethodCall call, MethodChannel.Result result) {
         switch (call.method) {
+            case "preferences":
+            case "save":
+            case "storage":
+                reader.execute(() -> {
+                    try {
+                        if ("storage".equals(call.method)) {
+                            android.os.StatFs stats = new android.os.StatFs(getFilesDir().getPath());
+                            result.success(java.util.Arrays.asList(
+                                    stats.getTotalBytes(), stats.getAvailableBytes()));
+                        } else if ("save".equals(call.method)) {
+                            result.success(getSharedPreferences("local", MODE_PRIVATE).edit()
+                                    .putString("state", (String) call.arguments).commit());
+                        } else {
+                            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                            result.success(java.util.Arrays.asList(version,
+                                    getSharedPreferences("local", MODE_PRIVATE).getString("state", "")));
+                        }
+                    } catch (Exception error) {
+                        result.error("local", "Local data unavailable", null);
+                    }
+                });
+                break;
             case "access":
                 result.success(access());
                 break;
