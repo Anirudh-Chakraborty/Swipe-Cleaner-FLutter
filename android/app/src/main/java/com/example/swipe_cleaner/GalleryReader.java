@@ -29,6 +29,7 @@ final class GalleryReader {
     }
 
     Object read(MethodCall call) throws IOException {
+        if ("albums".equals(call.method)) return new PhotoFolders(resolver).albums();
         if ("counts".equals(call.method)) return counts();
         if ("photos".equals(call.method) && call.arguments == null) return photos(null);
         long id = ((Number) call.arguments).longValue();

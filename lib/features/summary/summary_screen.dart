@@ -45,6 +45,16 @@ class SummaryScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: text.bodySmall,
           ),
+          if (s.destination != null)
+            Text('Destination · ${s.destination}', style: text.titleMedium),
+          if (s.collisions > 0)
+            Text(
+              'Filename conflicts · ${s.collisions}. Existing files were left untouched.',
+            ),
+          if (s.unsupported > 0)
+            Text(
+              '${s.unsupported} unsupported moves. Use the same primary volume on Android 11 or newer.',
+            ),
           if (s.bytes != null)
             Panel(
               padding: const EdgeInsets.all(16),
@@ -60,6 +70,11 @@ class SummaryScreen extends StatelessWidget {
               for (final row in [
                 ('Photos reviewed', s.reviewed),
                 ('Photos kept', s.kept),
+                if (s.destination != null) ...[
+                  ('Photos moved', s.moved),
+                  ('Skipped', s.skipped),
+                  ('Already in destination', s.already),
+                ],
                 ('Photos deleted', s.deleted),
                 ('Cancelled', s.cancelled),
                 ('Failed', s.failed),
@@ -84,7 +99,7 @@ class SummaryScreen extends StatelessWidget {
           if (retry != null && pending > 0) ...[
             if (s.failed > 0)
               const Text(
-                'Some deletions could not be verified. Check photo access before retrying.',
+                'Some changes could not be verified. Check photo access before retrying.',
               ),
             OutlinedButton(
               onPressed: retry,

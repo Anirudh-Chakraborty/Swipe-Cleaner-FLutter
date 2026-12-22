@@ -93,6 +93,10 @@ class SettingsScreen extends StatelessWidget {
               trailing: Text('${state.sessions}'),
             ),
             ListTile(
+              title: const Text('Photos organized'),
+              trailing: Text('${state.moved}'),
+            ),
+            ListTile(
               title: const Text('Photos deleted'),
               trailing: Text('${state.deleted}'),
             ),

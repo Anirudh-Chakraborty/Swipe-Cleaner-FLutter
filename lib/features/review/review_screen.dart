@@ -56,9 +56,26 @@ class _ReviewScreenState extends State<ReviewScreen> {
     widget.onResume();
   }
 
-  Future<void> confirm(List<int> ids) async {
+  Widget previewGrid(List<int> ids) => SliverGrid.builder(
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 3,
+      crossAxisSpacing: 8,
+      mainAxisSpacing: 8,
+    ),
+    itemCount: ids.length,
+    itemBuilder: (context, index) {
+      final id = ids[index];
+      return _Tile(
+        key: ValueKey(id),
+        session: session,
+        id: id,
+        restore: () => setState(() => session.restore(id)),
+      );
+    },
+  );
+  Future<void> confirm(List<int> ids, List<int> moves) async {
     if (busy) return;
-    if (ids.isEmpty) {
+    if (ids.isEmpty && moves.isEmpty) {
       finish();
       return;
     }
@@ -67,9 +84,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
       context: context,
       builder: (dialog) => AlertDialog(
         scrollable: true,
-        title: const Text('Delete permanently?'),
+        title: Text(moves.isEmpty ? 'Delete permanently?' : 'Confirm changes?'),
         content: Text(
-          'Delete ${ids.length} selected ${ids.length == 1 ? 'photo' : 'photos'} from this device? This cannot be undone. Android may ask for approval in several batches.',
+          (moves.isEmpty
+                  ? ''
+                  : 'Move ${moves.length} to ${session.destination!.path} first. ') +
+              (ids.isEmpty
+                  ? 'Android may request access.'
+                  : 'Delete ${ids.length} selected ${ids.length == 1 ? 'photo' : 'photos'} from this device? This cannot be undone. Android may ask for approval in several batches.'),
         ),
         actions: [
           TextButton(
@@ -78,11 +100,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: remove,
+              backgroundColor: ids.isEmpty ? organize : remove,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Delete permanently'),
+            child: Text(ids.isEmpty ? 'Move photos' : 'Delete permanently'),
           ),
         ],
       ),
@@ -90,7 +112,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (!mounted) return;
     setState(() => asking = false);
     if (approved != true) return;
-    final request = session.confirm(ids);
+    final request = session.confirm(ids, moves);
     setState(() {});
     await request;
     if (mounted) finish();
@@ -106,6 +128,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
     final ids = session.queue.toList();
+    final moves = session.moves.toList();
     final text = Theme.of(context).textTheme;
     final size = session.estimate();
     return PopScope(
@@ -154,7 +177,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (!session.applied)
+                                  if (session.organizing) ...[
+                                    Text('Destination', style: text.bodySmall),
+                                    Text(
+                                      session.destination!.path,
+                                      style: text.titleMedium,
+                                    ),
+                                    Text('Kept · ${session.kept}'),
+                                    Text('Skipped · ${session.skipped}'),
+                                    Text('Delete', style: text.titleMedium),
+                                  ],
+                                  if (!session.applied && !session.organizing)
                                     Text(
                                       'Session complete',
                                       style: text.bodySmall,
@@ -199,25 +232,31 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 ],
                               ),
                             ),
-                            SliverGrid.builder(
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 3,
-                                    crossAxisSpacing: 8,
-                                    mainAxisSpacing: 8,
-                                  ),
-                              itemCount: ids.length,
-                              itemBuilder: (context, index) {
-                                final id = ids[index];
-                                return _Tile(
-                                  key: ValueKey(id),
-                                  session: session,
-                                  id: id,
-                                  restore: () =>
-                                      setState(() => session.restore(id)),
-                                );
-                              },
-                            ),
+                            previewGrid(ids),
+                            if (session.organizing) ...[
+                              SliverToBoxAdapter(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Move · ${moves.length}',
+                                      style: text.titleMedium,
+                                    ),
+                                    if (moves.isNotEmpty)
+                                      TextButton(
+                                        onPressed: () => setState(
+                                          () => session.restore(
+                                            null,
+                                            Choice.move,
+                                          ),
+                                        ),
+                                        child: const Text('Deselect all moves'),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              previewGrid(moves),
+                            ],
                           ],
                         ),
                       ),
@@ -230,9 +269,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                   backgroundColor: remove,
                                   foregroundColor: Colors.white,
                                 ),
-                          onPressed: () => confirm(ids),
+                          onPressed: () => confirm(ids, moves),
                           child: Text(
-                            ids.isEmpty
+                            moves.isNotEmpty
+                                ? 'Confirm changes'
+                                : ids.isEmpty
                                 ? 'Finish session'
                                 : ids.length == 1
                                 ? 'Delete 1 photo'

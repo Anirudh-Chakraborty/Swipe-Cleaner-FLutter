@@ -2,6 +2,7 @@ import '../../services/local_state.dart';
 import '../../models/session_summary.dart';
 import '../summary/summary_screen.dart';
 import '../settings/settings_screen.dart';
+import '../organizer/organizer.dart';
 import '../cleaner/quick_clean.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -214,7 +215,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 label: const Text('Start Cleaning'),
               ),
               OutlinedButton.icon(
-                onPressed: unavailable,
+                onPressed: data == null || widget.gallery is! FolderGallery
+                    ? unavailable
+                    : () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                Organizer(widget.gallery as FolderGallery),
+                          ),
+                        );
+                        if (mounted) await refresh();
+                      },
                 icon: const Icon(Icons.folder_open, color: organize, size: 20),
                 label: const Text('Organize Photos'),
               ),

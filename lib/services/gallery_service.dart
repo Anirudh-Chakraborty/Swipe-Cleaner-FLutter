@@ -12,7 +12,16 @@ typedef GalleryPhoto = ({
   String? album,
 });
 
-enum Outcome { deleted, failed, cancelled, unavailable }
+sealed class PhotoResult {}
+
+enum MoveResult implements PhotoResult {
+  moved,
+  already,
+  collision,
+  unsupported,
+}
+
+enum Outcome implements PhotoResult { deleted, failed, cancelled, unavailable }
 
 abstract interface class GalleryService {
   Future<Map<int, Outcome>> delete(List<int> ids);
@@ -24,7 +33,60 @@ abstract interface class GalleryService {
   Future<Uint8List?> thumbnail(int id);
 }
 
-class AndroidGallery implements GalleryService {
+typedef Album = ({String id, String path, int count, bool writable});
+typedef Destination = ({String path, bool create});
+bool validFolder(String name) =>
+    name.isNotEmpty &&
+    name == name.trim() &&
+    !name.startsWith('.') &&
+    !name.endsWith('.') &&
+    name.length <= 64 &&
+    !RegExp(r'[\\/:*?"<>|\x00-\x1f\x7f]').hasMatch(name);
+
+abstract interface class FolderGallery implements GalleryService {
+  Future<List<Album>> albums();
+  Future<Map<int, PhotoResult>> move(List<int> ids, Destination destination);
+}
+
+class AndroidGallery implements FolderGallery {
+  @override
+  Future<List<Album>> albums() async {
+    final rows = await _channel.invokeListMethod<Map>('albums');
+    return [
+      for (final row in rows!)
+        (
+          id: row['id'] as String,
+          path: row['path'] as String,
+          count: row['count'] as int,
+          writable: row['writable'] as bool,
+        ),
+    ];
+  }
+
+  @override
+  Future<Map<int, PhotoResult>> move(
+    List<int> ids,
+    Destination destination,
+  ) async {
+    final data = await _channel.invokeMapMethod<int, String>('move', {
+      'ids': ids,
+      'path': destination.path,
+      'create': destination.create,
+    });
+    return {
+      for (final id in ids)
+        id: switch (data?[id]) {
+          'moved' => MoveResult.moved,
+          'already' => MoveResult.already,
+          'unsupported' => MoveResult.unsupported,
+          'collision' => MoveResult.collision,
+          'cancelled' => Outcome.cancelled,
+          'unavailable' => Outcome.unavailable,
+          _ => Outcome.failed,
+        },
+    };
+  }
+
   const AndroidGallery();
   @override
   Future<Map<int, Outcome>> delete(List<int> ids) async {

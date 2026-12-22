@@ -15,6 +15,7 @@ class LocalState extends ChangeNotifier {
   static const channel = MethodChannel('swipe_cleaner/gallery');
   ThemeMode mode = ThemeMode.system;
   bool onboarded = false, saveFailed = false;
+  int moved = 0;
   int sessions = 0, deleted = 0;
   int? bytes = 0;
   SessionSummary? last;
@@ -34,6 +35,7 @@ class LocalState extends ChangeNotifier {
       int? count(Object? n) => n is int && n >= 0 ? n : null;
       sessions = count(data['sessions']) ?? 0;
       if (sessions > 0) {
+        moved = count(data['moved']) ?? 0;
         deleted = count(data['deleted']) ?? 0;
         bytes = count(data['bytes']);
         last = SessionSummary.read(data['last']);
@@ -55,6 +57,7 @@ class LocalState extends ChangeNotifier {
               'theme': mode.name,
               'sessions': sessions,
               'deleted': deleted,
+              'moved': moved,
               'bytes': bytes,
               'last': last?.toJson(),
             }),
@@ -77,7 +80,7 @@ class LocalState extends ChangeNotifier {
   }
 
   Future<void> reset() {
-    sessions = deleted = 0;
+    moved = sessions = deleted = 0;
     bytes = 0;
     last = null;
     return _save();
@@ -87,6 +90,7 @@ class LocalState extends ChangeNotifier {
     // A retry revises the current session, including its earlier successes.
     final previous = last?.id == result.id ? last : null;
     if (previous == null) sessions++;
+    moved += result.moved - (previous?.moved ?? 0);
     deleted += result.deleted - (previous?.deleted ?? 0);
     if (result.deleted > 0 && result.bytes == null) {
       bytes = null;

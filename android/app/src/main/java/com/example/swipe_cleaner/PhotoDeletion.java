@@ -40,6 +40,20 @@ final class PhotoDeletion {
     private volatile boolean closed;
     private int cursor;
     private boolean waiting;
+    private PhotoFolders folder;
+
+    void move(io.flutter.plugin.common.MethodCall call, MethodChannel.Result result) {
+        if (pending != null || SDK_INT < 30) {
+            result.error("move", "Moving requires Android 11 and an idle session", null);
+            return;
+        }
+        PhotoFolders target = new PhotoFolders(activity.getContentResolver());
+        if (!target.select(call.argument("path"), Boolean.TRUE.equals(call.argument("create")))) {
+            result.error("folder", "Invalid destination", null);
+            return;
+        }
+        begin(call.argument("ids"), result, target);
+    }
 
     PhotoDeletion(MainActivity activity) {
         this.activity = activity;
@@ -58,7 +72,12 @@ final class PhotoDeletion {
                         finish("cancelled");
                     } else {
                         run(() -> {
-                            if (SDK_INT == 29) deleteOne(batch.get(0), false);
+                            if (folder != null) {
+                                for (Uri uri : batch) {
+                                    if (closed) return;
+                                    outcomes.put(ContentUris.parseId(uri), folder.apply(uri));
+                                }
+                            } else if (SDK_INT == 29) deleteOne(batch.get(0), false);
                             else for (Uri uri : batch) verify(uri);
                             advance();
                         });
@@ -67,10 +86,15 @@ final class PhotoDeletion {
     }
 
     void start(Object input, MethodChannel.Result result) {
+        begin(input, result, null);
+    }
+
+    private void begin(Object input, MethodChannel.Result result, PhotoFolders target) {
         if (pending != null || closed || !(input instanceof List)) {
             result.error("delete", "Cannot start deletion", null);
             return;
         }
+        folder = target;
         outcomes.clear();
         ids.clear();
         cursor = 0;
@@ -132,12 +156,19 @@ final class PhotoDeletion {
                 continue;
             }
             if (!available) outcomes.put(id, "unavailable");
-            else if (SDK_INT >= 30) batch.add(uri);
+            else if (folder != null) {
+                String problem = folder.check(uri);
+                if (problem == null) batch.add(uri);
+                else outcomes.put(id, problem);
+            } else if (SDK_INT >= 30) batch.add(uri);
             else if (!deleteOne(uri, true)) return;
         }
         if (closed) return;
         if (SDK_INT >= 30 && !batch.isEmpty()) {
-            ask(MediaStore.createDeleteRequest(activity.getContentResolver(), batch)
+            if (folder != null) {
+                ask(MediaStore.createWriteRequest(activity.getContentResolver(), batch)
+                        .getIntentSender());
+            } else ask(MediaStore.createDeleteRequest(activity.getContentResolver(), batch)
                     .getIntentSender());
         } else activity.runOnUiThread(() -> finish("failed"));
     }

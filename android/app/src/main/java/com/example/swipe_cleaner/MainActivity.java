@@ -97,6 +97,9 @@ public class MainActivity extends FlutterFragmentActivity {
                     }
                 }
                 break;
+            case "move":
+                deletion.move(call, result);
+                break;
             case "delete":
                 deletion.start(call.arguments, result);
                 break;
@@ -105,6 +108,7 @@ public class MainActivity extends FlutterFragmentActivity {
                         Uri.parse("package:" + getPackageName())));
                 result.success(null);
                 break;
+            case "albums":
             case "counts":
             case "photos":
             case "thumbnail":

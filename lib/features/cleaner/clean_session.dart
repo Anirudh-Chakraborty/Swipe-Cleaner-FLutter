@@ -5,13 +5,22 @@ import 'dart:typed_data';
 
 import '../../services/gallery_service.dart';
 
-enum Choice { delete, keep }
+enum Choice { delete, keep, move, skip }
 
 typedef Decision = ({int id, Choice choice});
 
 class CleanSession {
   final sessionId = DateTime.now().microsecondsSinceEpoch;
-  CleanSession(this.gallery, this.source, this._total);
+  CleanSession(
+    this.gallery,
+    this.source,
+    this._total, {
+    this.destination,
+    this.albumId,
+  });
+  final Destination? destination;
+  final String? albumId;
+  bool get organizing => destination != null;
   final GalleryService gallery;
   final String source;
   int _total;
@@ -29,12 +38,25 @@ class CleanSession {
   Iterable<Decision> get history => UnmodifiableListView(_history);
   Iterable<int> get marked =>
       _history.where((d) => d.choice == Choice.delete).map((d) => d.id);
-  int get kept => reviewed - marked.length;
+  int get kept => _history.where((d) => d.choice == Choice.keep).length;
+  int get skipped => _history.where((d) => d.choice == Choice.skip).length;
+  Iterable<int> get moves => _history
+      .where(
+        (d) =>
+            d.choice == Choice.move &&
+            !const [
+              MoveResult.moved,
+              MoveResult.already,
+              Outcome.unavailable,
+            ].contains(_results[d.id]),
+      )
+      .map((d) => d.id);
+  PhotoResult? outcome(int id) => _results[id];
   final _sizes = <int, int>{};
-  final _results = <int, Outcome>{};
+  final _results = <int, PhotoResult>{};
   bool submitting = false;
   bool get applied => _results.isNotEmpty;
-  int count(Outcome value) =>
+  int count(PhotoResult value) =>
       _results.values.where((item) => item == value).length;
   Iterable<int> get queue => marked.where(
     (id) =>
@@ -53,9 +75,15 @@ class CleanSession {
     return total > 0 ? total : null;
   }
 
-  void restore([int? photo]) {
+  void restore([int? photo, Choice action = Choice.delete]) {
     if (submitting || _closed) return;
-    final selected = queue.toSet();
+    final selected =
+        (photo != null
+                ? queue.followedBy(moves)
+                : action == Choice.move
+                ? moves
+                : queue)
+            .toSet();
     for (var i = 0; i < _history.length; i++) {
       final id = _history[i].id;
       if ((photo == null || photo == id) && selected.contains(id)) {
@@ -65,20 +93,54 @@ class CleanSession {
     }
   }
 
-  Future<void> confirm(List<int> reviewedIds) async {
-    if (submitting || _closed || reviewedIds.isEmpty) return;
+  Future<void> confirm(
+    List<int> reviewedIds, [
+    List<int> reviewedMoves = const [],
+  ]) async {
+    if (submitting ||
+        _closed ||
+        (reviewedIds.isEmpty && reviewedMoves.isEmpty)) {
+      return;
+    }
     final ids = List<int>.unmodifiable(queue.toSet());
     if (!listEquals(ids, reviewedIds) || ids.any((id) => id <= 0)) return;
+    final moving = List<int>.unmodifiable(moves);
+    if (!listEquals(moving, reviewedMoves) || moving.any((id) => id <= 0)) {
+      return;
+    }
     submitting = true;
+    var startedDeletes = false;
     try {
       if (await gallery.access() == PhotoAccess.denied || _closed) {
         throw StateError('Access lost');
       }
+      if (moving.isNotEmpty) {
+        final results = await (gallery as FolderGallery).move(
+          moving,
+          destination!,
+        );
+        for (final id in moving) {
+          _results[id] = results[id] ?? Outcome.failed;
+        }
+        if (_closed || results.containsValue(Outcome.cancelled)) {
+          for (final id in ids) {
+            _results[id] = Outcome.cancelled;
+          }
+          return;
+        }
+      }
+      if (ids.isEmpty) return;
+      startedDeletes = true;
       final data = await gallery.delete(ids);
       for (final id in ids) {
         _results[id] = data[id] ?? Outcome.failed;
       }
     } catch (_) {
+      if (!startedDeletes) {
+        for (final id in moving) {
+          _results[id] = Outcome.failed;
+        }
+      }
       for (final id in ids) {
         _results[id] = Outcome.failed;
       }
@@ -89,6 +151,7 @@ class CleanSession {
 
   void decide(int id, Choice choice) {
     if (id != current || submitting || applied || _closed) return;
+    if (!organizing && (choice == Choice.skip || choice == Choice.move)) return;
     _history.add((id: id, choice: choice));
   }
 
@@ -130,8 +193,10 @@ class CleanSession {
           throw StateError('Invalid page order');
         }
         cursor = photo.id;
-        if (source == 'All Photos' ||
-            photo.album?.toLowerCase() == source.toLowerCase()) {
+        if (albumId != null
+            ? photo.albumId == albumId
+            : source == 'All Photos' ||
+                  photo.album?.toLowerCase() == source.toLowerCase()) {
           matches.add(photo.id);
           _sizes[photo.id] = photo.bytes ?? 0;
         }

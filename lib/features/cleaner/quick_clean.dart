@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
+
 import '../review/review_screen.dart';
 
 import 'dart:typed_data';
@@ -14,10 +16,14 @@ class QuickClean extends StatefulWidget {
     required this.gallery,
     required this.source,
     required this.total,
+    this.albumId,
+    this.destination,
   });
   final GalleryService gallery;
   final String source;
   final int total;
+  final String? albumId;
+  final Destination? destination;
   @override
   State<QuickClean> createState() => _QuickCleanState();
 }
@@ -28,6 +34,8 @@ class _QuickCleanState extends State<QuickClean>
     widget.gallery,
     widget.source,
     widget.total,
+    albumId: widget.albumId,
+    destination: widget.destination,
   );
   late final motion = AnimationController(
     vsync: this,
@@ -38,6 +46,17 @@ class _QuickCleanState extends State<QuickClean>
   String? error;
   bool finished = false, leaving = false, loading = false;
   int generation = 0;
+  // Only recompute decision totals when loading a card, never on animation frames.
+  String counts = '';
+  String decisionCounts() {
+    final marked = session.marked.length;
+    if (!session.organizing) {
+      return '${session.reviewed - marked} kept · $marked marked for deletion';
+    }
+    final moving = session.moves.length;
+    return '$moving ${moving == 1 ? "move" : "moves"} · $marked ${marked == 1 ? "deletion" : "deletions"} · ${session.kept} kept · ${session.skipped} skipped';
+  }
+
   bool get ready =>
       bytes != null && !loading && !motion.isAnimating && !leaving && !finished;
 
@@ -66,6 +85,7 @@ class _QuickCleanState extends State<QuickClean>
 
   Future<void> load() async {
     final token = ++generation;
+    counts = decisionCounts();
     motion.stop();
     setState(() {
       drag = Offset.zero;
@@ -111,9 +131,15 @@ class _QuickCleanState extends State<QuickClean>
     final id = session.current!;
     final end = choice == null
         ? Offset.zero
+        : session.organizing && (choice == Choice.keep || choice == Choice.skip)
+        ? Offset(
+            drag.dx,
+            MediaQuery.sizeOf(context).height *
+                (choice == Choice.keep ? -1 : 1),
+          )
         : Offset(
             MediaQuery.sizeOf(context).width *
-                (choice == Choice.keep ? 1.3 : -1.3),
+                (choice == Choice.delete ? -1.3 : 1.3),
             drag.dy,
           );
     final start = drag;
@@ -142,23 +168,32 @@ class _QuickCleanState extends State<QuickClean>
     }
   }
 
-  void release(DragEndDetails details) {
-    final dx = drag.dx;
-    final speed = details.velocity.pixelsPerSecond;
-    final horizontal = dx.abs() > drag.dy.abs() * 1.25;
+  Choice? direction(double threshold, [Offset speed = Offset.zero]) {
+    final vertical = drag.dy.abs() > drag.dx.abs() * 1.25;
+    if (vertical && !session.organizing) return null;
+    if (!vertical && drag.dx.abs() <= drag.dy.abs() * 1.25) return null;
+    final delta = vertical ? drag.dy : drag.dx;
+    final velocity = vertical ? speed.dy : speed.dx;
     final fling =
-        dx.abs() > 24 &&
-        dx * speed.dx > 0 &&
-        speed.dx.abs() > 900 &&
-        speed.dx.abs() > speed.dy.abs();
-    final far = dx.abs() > MediaQuery.sizeOf(context).width * .28;
-    slide(
-      horizontal && (far || fling)
-          ? (dx < 0 ? Choice.delete : Choice.keep)
-          : null,
-    );
+        delta.abs() > 24 &&
+        delta * velocity > 0 &&
+        velocity.abs() > 900 &&
+        velocity.abs() > (vertical ? speed.dx : speed.dy).abs();
+    if (delta.abs() <= threshold && !fling) return null;
+    if (vertical) return delta < 0 ? Choice.keep : Choice.skip;
+    return delta < 0
+        ? Choice.delete
+        : session.organizing
+        ? Choice.move
+        : Choice.keep;
   }
 
+  void release(DragEndDetails details) => slide(
+    direction(
+      MediaQuery.sizeOf(context).width * .28,
+      details.velocity.pixelsPerSecond,
+    ),
+  );
   Future<void> exit() async {
     if (leaving) return;
     motion.stop();
@@ -230,8 +265,13 @@ class _QuickCleanState extends State<QuickClean>
     if (loading) return const Center(child: CircularProgressIndicator());
     if (error != null) return problem(error!);
     if (bytes == null) return const Center(child: Text('No photos available'));
-    final left = drag.dx < 0;
-    final color = left ? remove : keep;
+    final intent = direction(10);
+    final color = switch (intent) {
+      Choice.delete => remove,
+      Choice.keep => keep,
+      Choice.move => organize,
+      _ => Colors.blueGrey,
+    };
     return GestureDetector(
       key: ValueKey(session.current),
       behavior: HitTestBehavior.opaque,
@@ -273,7 +313,7 @@ class _QuickCleanState extends State<QuickClean>
                     return const SizedBox();
                   },
                 ),
-                if (drag.dx.abs() > 10 && drag.dx.abs() > drag.dy.abs() * 1.25)
+                if (intent != null)
                   ColoredBox(
                     color: color.withValues(alpha: .23),
                     child: Center(
@@ -281,7 +321,7 @@ class _QuickCleanState extends State<QuickClean>
                         color: color,
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          left ? 'DELETE' : 'KEEP',
+                          intent.name.toUpperCase(),
                           style: Theme.of(context).textTheme.headlineLarge
                               ?.copyWith(color: Colors.white),
                         ),
@@ -302,7 +342,7 @@ class _QuickCleanState extends State<QuickClean>
     if (finished) {
       return ReviewScreen(session: session, onResume: load, onDiscard: exit);
     }
-    final marked = session.marked.length;
+
     final busy = motion.isAnimating || leaving;
     final undo = TextButton.icon(
       onPressed: session.reviewed == 0 || busy || loading
@@ -337,7 +377,8 @@ class _QuickCleanState extends State<QuickClean>
               builder: (context, box) {
                 final height =
                     (box.maxHeight -
-                            240 * MediaQuery.textScalerOf(context).scale(1))
+                            (session.organizing ? 350 : 240) *
+                                MediaQuery.textScalerOf(context).scale(1))
                         .clamp(200.0, double.infinity);
                 return SingleChildScrollView(
                   child: Column(
@@ -351,7 +392,7 @@ class _QuickCleanState extends State<QuickClean>
                           ),
                           Expanded(
                             child: Text(
-                              'Quick Clean',
+                              session.organizing ? 'Organize' : 'Quick Clean',
                               style: text.headlineMedium,
                             ),
                           ),
@@ -380,12 +421,23 @@ class _QuickCleanState extends State<QuickClean>
                       const SizedBox(height: 8),
                       LinearProgressIndicator(value: session.progress),
                       const SizedBox(height: 16),
-                      SizedBox(height: height, child: card()),
-                      const SizedBox(height: 12),
-                      Text(
-                        '${session.reviewed - marked} kept · $marked marked for deletion',
-                        style: text.bodyMedium,
+                      if (session.organizing)
+                        Text('Move to ${widget.destination!.path}'),
+                      SizedBox(
+                        height: height,
+                        child: session.organizing
+                            ? MediaQuery(
+                                data: MediaQuery.of(context).copyWith(
+                                  gestureSettings: const DeviceGestureSettings(
+                                    touchSlop: 5,
+                                  ),
+                                ),
+                                child: card(),
+                              )
+                            : card(),
                       ),
+                      const SizedBox(height: 12),
+                      Text(counts, style: text.bodyMedium),
                       const SizedBox(height: 12),
                       Wrap(
                         alignment: WrapAlignment.center,
@@ -399,6 +451,20 @@ class _QuickCleanState extends State<QuickClean>
                             'Delete',
                             Icons.delete_outline,
                           ),
+                          if (session.organizing) ...[
+                            action(
+                              Choice.move,
+                              organize,
+                              'Move',
+                              Icons.folder_open,
+                            ),
+                            action(
+                              Choice.skip,
+                              Colors.blueGrey,
+                              'Skip',
+                              Icons.arrow_downward,
+                            ),
+                          ],
                           undo,
 
                           action(Choice.keep, keep, 'Keep', Icons.check),
