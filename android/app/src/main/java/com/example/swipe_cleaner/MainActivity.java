@@ -30,7 +30,9 @@ public class MainActivity extends FlutterFragmentActivity {
         return SDK_INT >= 33 ? READ_MEDIA_IMAGES : READ_EXTERNAL_STORAGE;
     }
 
-    private String access() {
+    private final PhotoDeletion deletion = new PhotoDeletion(this);
+
+    String access() {
         if (checkSelfPermission(imagePermission()) == PERMISSION_GRANTED) return "full";
         if (SDK_INT >= 34 && checkSelfPermission(READ_MEDIA_VISUAL_USER_SELECTED)
                 == PERMISSION_GRANTED) return "limited";
@@ -73,6 +75,9 @@ public class MainActivity extends FlutterFragmentActivity {
                     }
                 }
                 break;
+            case "delete":
+                deletion.start(call.arguments, result);
+                break;
             case "settings":
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + getPackageName())));
@@ -101,6 +106,7 @@ public class MainActivity extends FlutterFragmentActivity {
     public void cleanUpFlutterEngine(FlutterEngine engine) {
         channel.setMethodCallHandler(null);
         finishRequest();
+        deletion.close();
         reader.shutdownNow();
         super.cleanUpFlutterEngine(engine);
     }

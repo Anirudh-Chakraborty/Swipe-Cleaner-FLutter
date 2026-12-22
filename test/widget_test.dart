@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:swipe_cleaner/app.dart';
 
 class FakeGallery implements GalleryService {
+  @override
+  Future<Map<int, Outcome>> delete(List<int> ids) async =>
+      throw UnsupportedError("Unexpected deletion");
   FakeGallery(this.outcome, {this.total = 7});
   PhotoAccess outcome;
   PhotoAccess current = PhotoAccess.denied;

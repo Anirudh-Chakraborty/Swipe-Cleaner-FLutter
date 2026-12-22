@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import "dart:collection";
 import 'dart:typed_data';
 
@@ -27,9 +29,65 @@ class CleanSession {
   Iterable<int> get marked =>
       _history.where((d) => d.choice == Choice.delete).map((d) => d.id);
   int get kept => reviewed - marked.length;
+  final _sizes = <int, int>{};
+  final _results = <int, Outcome>{};
+  bool submitting = false;
+  bool get applied => _results.isNotEmpty;
+  int count(Outcome value) =>
+      _results.values.where((item) => item == value).length;
+  Iterable<int> get queue => marked.where(
+    (id) =>
+        _results[id] != Outcome.deleted && _results[id] != Outcome.unavailable,
+  );
+  int? estimate({bool deleted = false}) {
+    var total = 0;
+    for (final id
+        in deleted
+            ? _results.keys.where((id) => _results[id] == Outcome.deleted)
+            : queue) {
+      final size = _sizes[id];
+      if (size == null || size <= 0) return null;
+      total += size;
+    }
+    return total > 0 ? total : null;
+  }
+
+  void restore([int? photo]) {
+    if (submitting || _closed) return;
+    final selected = queue.toSet();
+    for (var i = 0; i < _history.length; i++) {
+      final id = _history[i].id;
+      if ((photo == null || photo == id) && selected.contains(id)) {
+        _history[i] = (id: id, choice: Choice.keep);
+        _results.remove(id);
+      }
+    }
+  }
+
+  Future<void> confirm(List<int> reviewedIds) async {
+    if (submitting || _closed || reviewedIds.isEmpty) return;
+    final ids = List<int>.unmodifiable(queue.toSet());
+    if (!listEquals(ids, reviewedIds) || ids.any((id) => id <= 0)) return;
+    submitting = true;
+    try {
+      if (await gallery.access() == PhotoAccess.denied || _closed) {
+        throw StateError('Access lost');
+      }
+      final data = await gallery.delete(ids);
+      for (final id in ids) {
+        _results[id] = data[id] ?? Outcome.failed;
+      }
+    } catch (_) {
+      for (final id in ids) {
+        _results[id] = Outcome.failed;
+      }
+    } finally {
+      submitting = false;
+    }
+  }
 
   void decide(int id, Choice choice) {
-    if (id != current || _closed) return;
+    if (id != current || submitting || applied || _closed) return;
     _history.add((id: id, choice: choice));
   }
 
@@ -41,7 +99,7 @@ class CleanSession {
   }
 
   void undo() {
-    if (reviewed > 0) _history.removeLast();
+    if (!submitting && !applied && reviewed > 0) _history.removeLast();
   }
 
   void close() {
@@ -74,6 +132,7 @@ class CleanSession {
         if (source == 'All Photos' ||
             photo.album?.toLowerCase() == source.toLowerCase()) {
           matches.add(photo.id);
+          _sizes[photo.id] = photo.bytes ?? 0;
         }
       }
       _before = cursor;

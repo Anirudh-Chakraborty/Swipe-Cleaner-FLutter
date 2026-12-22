@@ -6,12 +6,16 @@ typedef GalleryCounts = ({int photos, int camera, int screenshots, int albums});
 typedef GalleryPhoto = ({
   int id,
   int width,
+  int? bytes,
   int height,
   String? albumId,
   String? album,
 });
 
+enum Outcome { deleted, failed, cancelled, unavailable }
+
 abstract interface class GalleryService {
+  Future<Map<int, Outcome>> delete(List<int> ids);
   Future<PhotoAccess> access({bool request = false});
   Future<void> openSettings();
   Future<GalleryCounts> counts();
@@ -22,6 +26,14 @@ abstract interface class GalleryService {
 
 class AndroidGallery implements GalleryService {
   const AndroidGallery();
+  @override
+  Future<Map<int, Outcome>> delete(List<int> ids) async {
+    final data = await _channel.invokeMapMethod<int, String>("delete", ids);
+    return {
+      for (final id in ids) id: Outcome.values.byName(data?[id] ?? "failed"),
+    };
+  }
+
   static const _channel = MethodChannel('swipe_cleaner/gallery');
 
   @override
@@ -57,6 +69,7 @@ class AndroidGallery implements GalleryService {
         (
           id: row['id'] as int,
           width: row['width'] as int,
+          bytes: row["bytes"] as int?,
           height: row['height'] as int,
           albumId: row['albumId'] as String?,
           album: row['album'] as String?,

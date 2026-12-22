@@ -63,7 +63,7 @@ final class GalleryReader {
 
     private Cursor queryPage(Long before) {
         String[] columns = {Media._ID, Media.WIDTH, Media.HEIGHT,
-                Media.BUCKET_ID, Media.BUCKET_DISPLAY_NAME};
+                Media.BUCKET_ID, Media.BUCKET_DISPLAY_NAME, Media.SIZE};
         String where = before == null ? null : Media._ID + " < ?";
         String[] args = before == null ? null : new String[]{before.toString()};
         String order = Media._ID + " DESC";
@@ -89,6 +89,7 @@ final class GalleryReader {
                 photo.put("height", rows.getInt(2));
                 photo.put("albumId", rows.getString(3));
                 photo.put("album", rows.getString(4));
+                photo.put("bytes", rows.getLong(5));
                 page.add(photo);
             }
         }

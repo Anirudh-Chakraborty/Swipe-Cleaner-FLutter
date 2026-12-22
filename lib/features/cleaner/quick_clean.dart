@@ -1,3 +1,5 @@
+import '../review/review_screen.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -297,6 +299,9 @@ class _QuickCleanState extends State<QuickClean>
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    if (finished) {
+      return ReviewScreen(session: session, onResume: load, onDiscard: exit);
+    }
     final marked = session.marked.length;
     final busy = motion.isAnimating || leaving;
     final undo = TextButton.icon(
@@ -350,21 +355,21 @@ class _QuickCleanState extends State<QuickClean>
                               style: text.headlineMedium,
                             ),
                           ),
-                          if (!finished)
-                            TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () {
-                                      generation++;
-                                      session.clearCache();
-                                      setState(() {
-                                        bytes = null;
-                                        finished = true;
-                                        loading = false;
-                                      });
-                                    },
-                              child: const Text('Finish'),
-                            ),
+
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    generation++;
+                                    session.clearCache();
+                                    setState(() {
+                                      bytes = null;
+                                      finished = true;
+                                      loading = false;
+                                    });
+                                  },
+                            child: const Text('Finish'),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -375,11 +380,7 @@ class _QuickCleanState extends State<QuickClean>
                       const SizedBox(height: 8),
                       LinearProgressIndicator(value: session.progress),
                       const SizedBox(height: 16),
-                      if (finished) ...[
-                        Text('Session complete', style: text.headlineLarge),
-                        const Text('No photos were deleted.'),
-                      ] else
-                        SizedBox(height: height, child: card()),
+                      SizedBox(height: height, child: card()),
                       const SizedBox(height: 12),
                       Text(
                         '${session.reviewed - marked} kept · $marked marked for deletion',
@@ -392,21 +393,15 @@ class _QuickCleanState extends State<QuickClean>
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (!finished)
-                            action(
-                              Choice.delete,
-                              remove,
-                              'Delete',
-                              Icons.delete_outline,
-                            ),
+                          action(
+                            Choice.delete,
+                            remove,
+                            'Delete',
+                            Icons.delete_outline,
+                          ),
                           undo,
-                          if (!finished)
-                            action(Choice.keep, keep, 'Keep', Icons.check),
-                          if (finished)
-                            FilledButton(
-                              onPressed: exit,
-                              child: const Text('Return Home'),
-                            ),
+
+                          action(Choice.keep, keep, 'Keep', Icons.check),
                         ],
                       ),
                     ],

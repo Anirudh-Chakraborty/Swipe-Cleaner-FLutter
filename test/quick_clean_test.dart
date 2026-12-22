@@ -26,6 +26,7 @@ class Photos extends FakeGallery {
         (
           id: i,
           width: 1,
+          bytes: 1024,
           height: 1,
           albumId: null,
           album: i == 1 ? 'Screenshots' : 'Camera',

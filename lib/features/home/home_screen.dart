@@ -92,13 +92,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
     final text = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    void start(String source, int total) {
-      Navigator.of(context).push(
+    Future<void> start(String source, int total) async {
+      await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) =>
               QuickClean(gallery: widget.gallery, source: source, total: total),
         ),
       );
+      if (mounted) refresh();
     }
 
     void unavailable() {
