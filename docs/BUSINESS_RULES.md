@@ -14,3 +14,9 @@
 5. Review identifies the exact photos and intended actions. Removing a queued change leaves the photo untouched. Leaving or canceling before submission applies nothing.
 6. Permanent deletion requires explicit approval of the reviewed selection and any required Android confirmation. If the selection changes, obtain fresh approval. Never treat a dismissed prompt as success.
 7. Record completed, canceled, unavailable and failed outcomes separately. Retry only unresolved items after review. Undo applies to pending decisions only.
+
+## Continuing a review
+
+Only keeps (including changes explicitly restored to keep), confirmed deletions, completed moves and photos already in the destination count toward future progress. Undo removes a decision before saving. Skipped, unavailable, failed, cancelled and pending items remain eligible. Save and exit discards queued changes without applying them. Discard leaves prior progress intact.
+
+Continue queries currently accessible photos newest first, including newly visible items. Missing albums and restricted access never erase history. Start Fresh forgets only the selected combination. Clearing every combination requires confirmation in Settings. Neither action resets statistics or changes media.

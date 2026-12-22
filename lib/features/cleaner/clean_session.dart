@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import "dart:collection";
 import 'dart:typed_data';
+import 'dart:convert';
 
 import '../../services/gallery_service.dart';
 
@@ -24,6 +25,25 @@ class CleanSession {
   final GalleryService gallery;
   final String source;
   int _total;
+  String get checkpointKey => jsonEncode([
+    organizing ? 'organize' : 'quick',
+    albumId,
+    albumId == null ? source : null,
+    destination?.path.toLowerCase(),
+  ]);
+  Set<int> previouslyReviewed = const {};
+  Iterable<int> get resolvedIds sync* {
+    for (final decision in _history) {
+      final result = outcome(decision.id);
+      if (decision.choice == Choice.keep ||
+          result == Outcome.deleted ||
+          result == MoveResult.moved ||
+          result == MoveResult.already) {
+        yield decision.id;
+      }
+    }
+  }
+
   final _ids = <int>[];
   final _history = <Decision>[];
   final _previews = <int, Future<Uint8List?>>{};
@@ -197,6 +217,10 @@ class CleanSession {
             ? photo.albumId == albumId
             : source == 'All Photos' ||
                   photo.album?.toLowerCase() == source.toLowerCase()) {
+          if (previouslyReviewed.contains(photo.id)) {
+            if (_total > _ids.length + matches.length) _total--;
+            continue;
+          }
           matches.add(photo.id);
           _sizes[photo.id] = photo.bytes ?? 0;
         }

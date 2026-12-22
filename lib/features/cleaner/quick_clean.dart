@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/gallery_service.dart';
 import 'clean_session.dart';
+import '../../services/local_state.dart';
 
 class QuickClean extends StatefulWidget {
   const QuickClean({
@@ -64,6 +65,55 @@ class _QuickCleanState extends State<QuickClean>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) start();
+    });
+  }
+
+  bool starting = true;
+  Future<void> start() async {
+    final state = LocalScope.of(context);
+    final key = session.checkpointKey;
+    final count = state?.reviewedCount(key) ?? 0;
+    if (state != null && count > 0) {
+      final resume = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: const Text('Review Progress'),
+          content: Text('Previously reviewed: $count'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Start Fresh'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Continue where you left off'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (resume == null) {
+        Navigator.pop(context);
+        return;
+      }
+      if (resume) {
+        session.previouslyReviewed = state.reviewedIds(key);
+      } else {
+        await state.clearProgress(key);
+        if (!mounted) return;
+        if (state.saveFailed) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not reset review progress')),
+          );
+          Navigator.pop(context);
+          return;
+        }
+      }
+    }
+    starting = false;
     load();
   }
 
@@ -77,7 +127,7 @@ class _QuickCleanState extends State<QuickClean>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !finished) {
+    if (state == AppLifecycleState.resumed && !starting && !finished) {
       session.clearCache();
       load();
     }
@@ -201,18 +251,34 @@ class _QuickCleanState extends State<QuickClean>
       leaving = true;
       drag = Offset.zero;
     });
+    final state = LocalScope.of(context);
+    final canSave = state != null && session.resolvedIds.isNotEmpty;
+    bool save = false;
     final leave =
         session.reviewed == 0 ||
         await showDialog<bool>(
               context: context,
               builder: (dialog) => AlertDialog(
-                title: const Text('Discard decisions?'),
-                content: const Text('Your photos will stay unchanged.'),
+                scrollable: true,
+                title: Text(canSave ? 'Leave session?' : 'Discard decisions?'),
+                content: Text(
+                  canSave
+                      ? 'Save kept photos as reviewed. Pending changes will be discarded. Your photos will stay unchanged.'
+                      : 'Your photos will stay unchanged.',
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, false),
                     child: const Text('Cancel'),
                   ),
+                  if (canSave)
+                    FilledButton(
+                      onPressed: () {
+                        save = true;
+                        Navigator.pop(dialog, true);
+                      },
+                      child: const Text('Save and exit'),
+                    ),
                   TextButton(
                     onPressed: () => Navigator.pop(dialog, true),
                     child: const Text('Discard'),
@@ -222,6 +288,17 @@ class _QuickCleanState extends State<QuickClean>
             ) ==
             true;
     if (!mounted) return;
+    if (save && state != null) {
+      await state.savePosition(session);
+      if (!mounted) return;
+      if (state.saveFailed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save progress')),
+        );
+        setState(() => leaving = false);
+        return;
+      }
+    }
     if (leave) {
       Navigator.pop(context);
     } else {
@@ -262,7 +339,10 @@ class _QuickCleanState extends State<QuickClean>
   );
 
   Widget card() {
-    if (loading) return const Center(child: CircularProgressIndicator());
+    if (starting) return const SizedBox.shrink();
+    if (loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (error != null) return problem(error!);
     if (bytes == null) return const Center(child: Text('No photos available'));
     final intent = direction(10);

@@ -8,6 +8,30 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.openSettings});
   final VoidCallback openSettings;
 
+  Future<void> clearProgress(BuildContext context, LocalState state) async {
+    final clear = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: const Text('Clear all review progress?'),
+        content: const Text(
+          'Both modes will start fresh for every album and destination. Photos, statistics and preferences stay unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (clear == true) await state.clearProgress();
+  }
+
   Future<void> confirmReset(BuildContext context, LocalState state) async {
     final approved = await showDialog<bool>(
       context: context,
@@ -85,6 +109,12 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ]),
+          section('Review Progress', [
+            ListTile(
+              title: const Text('Clear saved review progress'),
+              onTap: () => clearProgress(context, state),
             ),
           ]),
           section('Session statistics', [

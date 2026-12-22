@@ -15,3 +15,7 @@ Let the user select or create a writable destination folder before sorting. Swip
 ## Acceptance across modes
 
 Handle an empty gallery, limited or revoked access, disappearing photos and canceled system prompts. Users can leave review without modifying the gallery. Failed operations remain distinguishable from successful changes.
+
+## Persistent review progress
+
+Quick Clean and Organize Mode offer Continue where you left off and Start Fresh only for a saved source, mode and destination. Show the historical reviewed count. Save completed reviews offline and offer Save and exit for early keeps. Settings can clear all review progress after confirmation. Both resets preserve photos, statistics and preferences.

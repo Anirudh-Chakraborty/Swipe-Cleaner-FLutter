@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/session_summary.dart';
+import '../features/cleaner/clean_session.dart';
 
 class LocalScope extends InheritedNotifier<LocalState> {
   const LocalScope({super.key, required super.notifier, required super.child});
@@ -21,12 +22,94 @@ class LocalState extends ChangeNotifier {
   SessionSummary? last;
   String version = 'Unavailable';
 
+  final _progress = <String, Map<String, dynamic>>{};
+  int reviewedCount(String key) => _progress[key]?['count'] ?? 0;
+
+  Set<int> reviewedIds(String key) {
+    final data = _progress[key];
+    if (data == null) return const {};
+    final ids = <int>{};
+    final ranges = data['ranges'] as List;
+    for (var i = 0; i < ranges.length; i += 2) {
+      for (int id = ranges[i]; id <= ranges[i + 1]; id++) {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }
+
+  void _checkpoint(CleanSession session) {
+    final resolved = session.resolvedIds.toList();
+    if (resolved.isEmpty) return;
+    final ids = {...session.previouslyReviewed, ...resolved}.toList()..sort();
+    final ranges = <int>[];
+    for (final id in ids) {
+      if (ranges.isNotEmpty && ranges.last + 1 == id) {
+        ranges.last = id;
+      } else {
+        ranges.addAll([id, id]);
+      }
+    }
+    _progress[session.checkpointKey] = {
+      'ranges': ranges,
+      'count': ids.length,
+      'position': resolved.last,
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+    };
+  }
+
+  Future<void> savePosition(CleanSession session) {
+    _checkpoint(session);
+    return _save();
+  }
+
+  Future<void> clearProgress([String? key]) async {
+    final previous = Map.of(_progress);
+    if (key == null) {
+      _progress.clear();
+    } else {
+      _progress.remove(key);
+    }
+    await _save();
+    if (saveFailed) {
+      _progress.addAll(previous);
+      notifyListeners();
+    }
+  }
+
   Future<void> load() async {
     try {
       final values = await channel.invokeListMethod<String?>('preferences');
       version = values?.first ?? version;
       final data = jsonDecode(values?.last ?? '');
       if (data is! Map) return;
+      final progress = data['progress'];
+      if (progress is Map) {
+        for (final entry in progress.entries) {
+          final value = entry.value;
+          if (value is! Map<String, dynamic> || value['count'] is! int) {
+            continue;
+          }
+          final ranges = value['ranges'];
+          if (ranges is! List ||
+              ranges.length.isOdd ||
+              ranges.any((id) => id is! int || id <= 0)) {
+            continue;
+          }
+          var count = 0;
+          for (var i = 0; i < ranges.length; i += 2) {
+            final int length = ranges[i + 1] - ranges[i] + 1;
+            if (length <= 0 || (i > 0 && ranges[i] <= ranges[i - 1])) {
+              count = -1;
+              break;
+            }
+            count += length;
+          }
+          if (count > 0 && count == value['count'] && count <= 5000000) {
+            _progress[entry.key] = value;
+          }
+        }
+      }
       onboarded = data['onboarded'] == true;
       mode = ThemeMode.values.firstWhere(
         (m) => m.name == data['theme'],
@@ -55,6 +138,7 @@ class LocalState extends ChangeNotifier {
             jsonEncode({
               'onboarded': onboarded,
               'theme': mode.name,
+              'progress': _progress,
               'sessions': sessions,
               'deleted': deleted,
               'moved': moved,
@@ -86,7 +170,8 @@ class LocalState extends ChangeNotifier {
     return _save();
   }
 
-  Future<void> record(SessionSummary result) {
+  Future<void> record(SessionSummary result, [CleanSession? session]) {
+    if (session != null) _checkpoint(session);
     // A retry revises the current session, including its earlier successes.
     final previous = last?.id == result.id ? last : null;
     if (previous == null) sessions++;

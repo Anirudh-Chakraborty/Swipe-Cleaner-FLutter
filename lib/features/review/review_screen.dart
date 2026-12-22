@@ -29,7 +29,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   SessionSummary? summary;
   void finish() {
     final value = SessionSummary.fromSession(session);
-    LocalScope.of(context)?.record(value);
+    LocalScope.of(context)?.record(value, session);
     setState(() {
       summary = value;
       results = true;
