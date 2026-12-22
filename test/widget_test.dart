@@ -92,7 +92,9 @@ void main() {
           findsOneWidget,
         );
         await tap('Start Cleaning');
-        expect(find.textContaining('unavailable'), findsOneWidget);
+        expect(find.text('No photos available'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Previous session'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

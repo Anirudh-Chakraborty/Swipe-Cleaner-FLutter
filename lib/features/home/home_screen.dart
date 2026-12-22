@@ -1,3 +1,5 @@
+import '../cleaner/quick_clean.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/gallery_service.dart';
@@ -90,6 +92,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
     final text = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    void start(String source, int total) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              QuickClean(gallery: widget.gallery, source: source, total: total),
+        ),
+      );
+    }
+
     void unavailable() {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -162,7 +173,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             spacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: unavailable,
+                onPressed: data == null
+                    ? unavailable
+                    : () => start('All Photos', data.photos),
                 icon: const Icon(Icons.swipe_outlined, size: 20),
                 label: const Text('Start Cleaning'),
               ),
@@ -179,7 +192,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               rows: [
                 for (final (icon, name, count) in categories)
                   InkWell(
-                    onTap: unavailable,
+                    onTap: count == null || name == 'Albums'
+                        ? unavailable
+                        : () => start(name, count),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
