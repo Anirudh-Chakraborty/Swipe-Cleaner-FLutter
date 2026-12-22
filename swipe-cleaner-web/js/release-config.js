@@ -1,10 +1,12 @@
-// Copy verified values from the stable GitHub release. See README.md.
+// Enable only after verifying every public asset and its signing certificate.
 const release = {
-  version: "",
-  date: "",
-  android: "",
-  notes: "",
+  verified: false,
+  base: "https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases/download/",
+  version: "", // Exact GitHub tag
+  date: "", // YYYY-MM-DD
+  android: "", // Minimum Android version, e.g. "10"
+  notes: "", // Plain text
   files: [
-    // {arch: 'ARM64', url: '', bytes: 0, sha256: ''}
+    // { arch: "Universal", name: "app-release.apk", bytes: 0, sha256: "" },
   ],
 };

@@ -62,10 +62,12 @@ class WelcomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Panel(
-              child: SizedBox.square(
-                dimension: 48,
-                child: Icon(Icons.swipe_outlined),
+            Panel(
+              child: Image.asset(
+                'assets/swipe_cleaner.webp',
+                width: 48,
+                height: 48,
+                excludeFromSemantics: true,
               ),
             ),
             const SizedBox(height: 12),

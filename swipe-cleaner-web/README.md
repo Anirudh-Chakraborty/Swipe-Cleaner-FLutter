@@ -12,10 +12,11 @@ Import the repository into Vercel and choose swipe-cleaner-web as Root Directory
 
 ## Publish an Android release
 
-1. Publish signed APKs and notes in a stable GitHub release in Anirudh-Chakraborty/Swipe-Cleaner-FLutter. Verify compatibility against the actual release build.
-2. Edit js/release-config.js. Set version to the display tag, date to YYYY-MM-DD, android to the verified compatibility text and notes to the full GitHub release tag URL.
-3. Add one files entry per actual APK using the commented shape. Use ARM64 first (exact label for the recommendation), Universal and any other available ABI labels. Copy each direct GitHub browser_download_url. Use integer bytes from GitHub or `wc -c < file.apk` and the 64 hex characters from `shasum -a 256 file.apk`. Check against the published download. Never add signing credentials or APKs here.
-4. Rebuild and verify links and checksums. Missing metadata leaves the release history fallback. The demo has no gallery access. Check both modes, undo, keyboard arrows, touch, narrow widths and themes before publishing.
+1. Publish a stable public GitHub release. Include a signed Universal APK and optionally smaller ARM64, ARMv7 or x86_64 APKs. Use a numeric tag such as v1.0.0 and simple filenames containing letters, digits, dots, hyphens or underscores.
+2. Download each asset signed out. Run `apksigner verify --verbose --print-certs file.apk` and compare the signing certificate fingerprint with the trusted production fingerprint. Confirm minimum Android version and ABIs against the artifacts. Never list debug or profile builds.
+3. In js/release-config.js confirm base matches the repository’s direct download prefix. Set version to the exact tag, date to YYYY-MM-DD, android to the minimum Android version string, and notes to verified plain text. For each file enter arch, exact asset name, integer bytes from `wc -c < file.apk` and sha256 from `shasum -a 256 file.apk`. Compare with the original signed artifacts. The site joins base + version + "/" + name.
+4. Set verified to true last. This is a manual attestation. The site validates metadata shape and cannot verify remote signatures or availability. Set it back to false to pause downloads.
+5. Run `node build.mjs`, preview dist, and test each download signed out, including on Android. Check retry, help, checksums and installation. Publish the website only after approval.
 
 ## Assets
 

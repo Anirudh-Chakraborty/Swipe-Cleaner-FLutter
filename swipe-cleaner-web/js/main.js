@@ -23,45 +23,156 @@ theme.onclick = () => {
   } catch {}
 };
 
-function showRelease() {
-  const notes = document.querySelector("#notes");
-  if (!notes) return;
-  const base = notes.href + "/";
-  const { version, date, android, files } = release;
-  const valid = files.filter(
-    (f) =>
-      f.arch &&
-      f.url.startsWith(base + "download/") &&
-      f.url.endsWith(".apk") &&
-      Number.isSafeInteger(f.bytes) &&
-      f.bytes > 0 &&
-      /^[a-f0-9]{64}$/i.test(f.sha256),
-  );
+function deviceAdvice(minimum) {
+  const ua = navigator.userAgent;
+  const android = ua.match(/Android(?: ([\d.]+))?/i);
+  if (android) {
+    if (minimum && android[1]) {
+      const parts = android[1].split(".").map(Number);
+      for (const [i, required] of minimum.split(".").map(Number).entries()) {
+        const current = parts[i] ?? 0;
+        if (current < required)
+          return (
+            "This device may be too old. Requires Android " +
+            minimum +
+            " or later."
+          );
+        if (current > required) break;
+      }
+    }
+    return "On Android, open the APK from Downloads.";
+  }
   if (
-    !version ||
-    !android ||
-    !release.notes.startsWith(base + "tag/") ||
-    !/^\d{4}-\d\d-\d\d$/.test(date) ||
-    !valid.length
+    /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   )
+    return "Swipe Cleaner is Android-only. You can save the APK here, but iOS cannot install it.";
+  return "On a computer, transfer the APK to your Android device’s Downloads folder via USB before installing.";
+}
+
+function validRelease(config) {
+  const { base, version, date, android, notes, files } = config;
+  return (
+    /^https:\/\/github\.com\/[\w-]+\/[\w-][\w.-]*\/releases\/download\/$/.test(
+      base,
+    ) &&
+    /^v?\d+(?:\.\d+)*(?:[-+][\w.-]+)?$/.test(version) &&
+    !/debug|profile/i.test(version) &&
+    /^\d{4}-\d\d-\d\d$/.test(date) &&
+    Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().startsWith(date) &&
+    /^[1-9]\d*(?:\.\d+)*$/.test(android) &&
+    typeof notes === "string" &&
+    notes.trim() &&
+    Array.isArray(files) &&
+    files.some((f) => f?.arch === "Universal") &&
+    files.every(
+      (f) =>
+        f &&
+        /^(Universal|ARM64|ARMv7|x86_64)$/.test(f.arch) &&
+        /^[\w-][\w.-]*\.apk$/.test(f.name) &&
+        !/debug|profile/i.test(f.name) &&
+        Number.isSafeInteger(f.bytes) &&
+        f.bytes > 0 &&
+        /^[a-f0-9]{64}$/i.test(f.sha256),
+    ) &&
+    new Set(files.map((f) => f.arch)).size === files.length &&
+    new Set(files.map((f) => f.name)).size === files.length
+  );
+}
+
+function showRelease() {
+  const get = (id) => document.getElementById(id);
+  if (!get("files")) return;
+  get("device").textContent = deviceAdvice();
+  if (typeof release === "undefined" || release?.verified !== true) return;
+  if (!validRelease(release)) {
+    get("version").textContent = get("release").textContent =
+      "Download unavailable · Release details could not be verified.";
     return;
-  document.querySelector("#version").textContent =
-    version + " · " + android + " · Free";
-  document.querySelector("#release").textContent =
-    "Latest stable · " + version + " · " + date + " · " + android;
-  document.querySelector("#compat").textContent = android;
-  notes.href = release.notes;
-  notes.textContent = "GitHub release notes ↗";
-  for (const file of valid) {
-    const link = document.createElement("a");
-    link.className = "btn";
-    link.href = file.url;
-    link.textContent =
-      file.arch + " APK" + (file.arch === "ARM64" ? " · Recommended" : "");
-    const size = document.createElement("p");
-    size.textContent =
-      file.bytes.toLocaleString() + " bytes · SHA-256 " + file.sha256;
-    document.querySelector("#files").append(link, size);
+  }
+
+  const { version, date, android, files, base, notes } = release;
+  const requirement = "Android " + android + " or later";
+  get("compat").textContent = requirement;
+  get("version").textContent = version + " · Universal · " + requirement;
+  get("release").textContent = [version, date, requirement].join(" · ");
+  const advice = deviceAdvice(android);
+  get("device").textContent =
+    advice + " Choose Universal if unsure of your architecture.";
+  get("notes").hidden = false;
+  get("notes").querySelector("p").textContent = notes;
+
+  const dialog = get("request");
+  const retry = get("retry");
+  const steps = get("install").cloneNode(true);
+  steps.removeAttribute("id");
+  get("steps").append(steps);
+  get("close-request").onclick = () => dialog.close();
+  get("guide").onclick = () => dialog.close();
+
+  // Keep the page in place even if GitHub returns an HTML error.
+  const target = document.createElement("iframe");
+  target.hidden = true;
+  target.title = "APK download";
+  document.body.append(target);
+  function unavailable(message, title = "Download unavailable") {
+    get("result").textContent = title;
+    get("instructions").hidden = true;
+    get("reason").textContent = message;
+    retry.textContent = "Retry download";
+  }
+  document.addEventListener("securitypolicyviolation", (e) => {
+    if (e.effectiveDirective === "frame-src" && dialog.open)
+      unavailable("The browser blocked this request. Check installation help.");
+  });
+  function request(file) {
+    retry.onclick = () => request(file);
+    get("result").textContent = "Preparing download…";
+    if (!dialog.open) dialog.showModal();
+    if (!navigator.onLine) {
+      unavailable("Reconnect and try again.", "Network unavailable");
+      return;
+    }
+    try {
+      target.src = base + version + "/" + file.name;
+      // Dispatch immediately while the click is active. Let the status paint before updating it.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (get("result").textContent === "Preparing download…")
+            get("result").textContent = "Your download has been requested.";
+        }),
+      );
+      get("instructions").hidden = false;
+      get("reason").textContent = file.arch + " APK · " + advice;
+      retry.textContent = "Download again";
+    } catch {
+      unavailable("Could not request the APK. Please try again.");
+    }
+  }
+  for (const file of files) {
+    const info =
+      file.arch +
+      " · " +
+      file.bytes.toLocaleString() +
+      " bytes · SHA-256 " +
+      file.sha256;
+    if (file.arch === "Universal") {
+      get("checksum").textContent = info;
+      document.querySelectorAll("[data-apk]").forEach((button) => {
+        button.disabled = false;
+        button.onclick = () => request(file);
+      });
+    } else {
+      const advanced = get("advanced");
+      advanced.hidden = false;
+      const button = document.createElement("button");
+      button.textContent = "Download " + file.arch + " APK";
+      button.onclick = () => request(file);
+      const checksum = document.createElement("p");
+      checksum.textContent = info;
+      advanced.append(button, checksum);
+    }
   }
 }
 showRelease();

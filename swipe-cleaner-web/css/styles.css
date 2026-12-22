@@ -496,3 +496,30 @@ footer div {
     transition: none;
   }
 }
+
+#request {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  width: min(92vw, 520px);
+  padding: clamp(16px, 4vw, 32px);
+}
+#request::backdrop {
+  background: #0007;
+}
+#request h3 {
+  margin: 0;
+}
+#request .links {
+  flex-wrap: wrap;
+}
+#help {
+  scroll-margin-top: 96px;
+}
+#notes p {
+  white-space: pre-line;
+}
+#files p {
+  font-size: 14px;
+}

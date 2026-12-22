@@ -20,7 +20,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/assets/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="assets/mark.svg" />
+    <link rel="icon" href="assets/favicon.png" />
     <link rel="stylesheet" href="css/styles.css" />
     <script src="js/release-config.js"></script>
     <script src="js/main.js" defer></script>
@@ -42,7 +42,7 @@
     <header>
       <div class="wrap bar">
         <a class="brand" href="./"
-          ><img width="35" height="35" alt="" src="assets/mark.svg" />Swipe
+          ><img width="35" height="35" alt="" src="assets/mark.webp" />Swipe
           Cleaner</a
         >
         <nav>
@@ -54,7 +54,7 @@
             <path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z" />
           </svg>
         </button>
-        <a class="btn small" href="./#download">Download</a>
+        <button class="btn small" data-apk disabled>Download</button>
       </div>
     </header>
     <main id="main" class="wrap">
@@ -67,11 +67,11 @@
             cloud, no distractions.
           </p>
           <div class="links">
-            <a class="btn" href="#download"
-              ><svg viewBox="0 0 24 24">
+            <button class="btn" data-apk disabled>
+              <svg viewBox="0 0 24 24">
                 <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
-              >Download APK</a
-            >
+              >Download APK
+            </button>
             <a
               class="btn plain"
               href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter"
@@ -85,7 +85,9 @@
               >GitHub</a
             >
           </div>
-          <small id="version">Android · Free download</small>
+          <small id="version"
+            >Coming soon · Awaiting a verified signed APK</small
+          >
         </div>
         <div class="stage">
           <img
@@ -217,39 +219,83 @@
       <section id="download">
         <b>Download APK</b>
         <h2>Get Swipe Cleaner.</h2>
-        <p id="release">
-          No verified stable APK is listed yet. Check GitHub for release
-          updates.
-        </p>
-        <div id="files"></div>
-        <a
-          id="notes"
-          href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases"
-          >GitHub releases ↗</a
-        >
-        <h3>Installation guide</h3>
-        <ol>
+
+        <p id="release">Coming soon · Awaiting a verified signed APK.</p>
+        <p id="device"></p>
+        <div id="files">
+          <button class="btn" data-apk disabled>Download APK</button>
+          <p id="checksum"></p>
+          <details id="advanced" hidden>
+            <summary>Advanced Downloads</summary>
+            <p>
+              Choose a smaller APK only if you know your Android device’s
+              architecture.
+            </p>
+          </details>
+          <details id="notes" hidden>
+            <summary>Release notes</summary>
+            <p></p>
+          </details>
+        </div>
+        <dialog id="request" aria-labelledby="result">
+          <h3 id="result" role="status"></h3>
+          <p id="reason"></p>
+          <div id="instructions">
+            <p>
+              Check your browser’s Downloads for progress. If nothing appears,
+              retry or see installation help.
+            </p>
+            <div id="steps"></div>
+          </div>
+          <div class="links">
+            <button id="retry" class="btn"></button>
+            <a href="#help" id="guide">Installation help</a>
+            <button id="close-request">Close</button>
+          </div>
+        </dialog>
+        <h3 id="help" tabindex="-1">Installation help</h3>
+        <ol id="install">
+          <li>Open your downloaded APK.</li>
           <li>
-            Download the ARM64 APK for an ARM64 phone. If unsure, choose
-            Universal when available.
+            Allow installation from this source if Android requests permission.
           </li>
-          <li>Open the APK from Downloads.</li>
-          <li>
-            If Android asks, allow installation from the browser or file manager
-            you used.
-          </li>
-          <li>
-            Tap Install. You can turn off that source permission afterward.
-          </li>
-          <li>
-            Open Swipe Cleaner and grant access to the photos you want to sort.
-          </li>
+          <li>Tap Install.</li>
+          <li>Open Swipe Cleaner.</li>
         </ol>
-        <p>
-          For updates, verify the APK checksum and install over the existing
-          app. If Android reports a signature conflict, stop and verify the
-          source. Uninstalling can erase saved progress.
-        </p>
+        <details>
+          <summary>Download didn’t start or was interrupted?</summary>
+          <p>
+            Check your connection and your browser’s Downloads. Resume the
+            transfer if possible. Otherwise retry here in your regular browser.
+            If the file is unavailable, try again later.
+          </p>
+        </details>
+        <details>
+          <summary>Low storage or corrupted APK?</summary>
+          <p>
+            Free space for both the APK and the installed app. Compare the
+            file’s SHA-256 with the value for your chosen APK. Discard
+            incomplete or mismatched files and download again.
+          </p>
+        </details>
+        <details>
+          <summary>Installation blocked or device incompatible?</summary>
+          <p>
+            Check the minimum Android version and try Universal if unsure of
+            your architecture. For a verified APK, allow installation only for
+            the app opening it. Revoke that permission afterward. Keep Play
+            Protect enabled and respect device policies and security warnings.
+          </p>
+        </details>
+        <details>
+          <summary>Updating or seeing a signing certificate conflict?</summary>
+          <p>
+            Install a newer verified APK over your current app. Android requires
+            a compatible signing certificate. If signatures conflict, stop and
+            check the source with the developer. Uninstalling can erase saved
+            progress.
+          </p>
+        </details>
       </section>
       <section>
         <b>FAQ</b>
@@ -295,8 +341,8 @@
         <details>
           <summary>How do I update the application?</summary>
           <p>
-            Follow the <a href="#download">installation guide</a> using a newer
-            APK from the same developer.
+            Follow the <a href="#help">installation guide</a> using a newer APK
+            from the same developer.
           </p>
         </details>
         <details>
@@ -311,14 +357,12 @@
     <footer>
       <div class="wrap">
         <a class="brand" href="./"
-          ><img width="35" height="35" alt="" src="assets/mark.svg" />Swipe
+          ><img width="35" height="35" alt="" src="assets/mark.webp" />Swipe
           Cleaner</a
         ><a href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter"
           >GitHub</a
         ><a href="privacy.html">Privacy policy</a
-        ><a
-          href="https://github.com/Anirudh-Chakraborty/Swipe-Cleaner-FLutter/releases"
-          >Release history</a
+        ><a href="./#download">Download help</a
         ><small>© 2026 Anirudh Chakraborty</small>
       </div>
     </footer>
